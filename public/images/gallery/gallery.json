@@ -1,0 +1,50 @@
+[
+  {
+    "file": "pemaba.webp",
+    "title": "PEMABA",
+    "category": "Organization Experience",
+    "enabled": true
+  },
+  {
+    "file": "skyway.webp",
+    "title": "Skyway Dirgasena's Drone",
+    "category": "Machine Learning Engineering",
+    "enabled": true
+  },
+  {
+    "file": "abhipraya.webp",
+    "title": "Abhipraya",
+    "category": "Certification",
+    "enabled": true
+  },
+  {
+    "file": "BuildanAIAgent_Badge2026.webp",
+    "title": "BuildanAIAgent Badge2026",
+    "category": "Certification",
+    "enabled": true
+  },
+  {
+    "file": "INTRO LLM-IBM.webp",
+    "title": "INTRO LLM IBM",
+    "category": "Certification",
+    "enabled": true
+  },
+  {
+    "file": "pemateri.webp",
+    "title": "Speaker Of The Open House Robotics",
+    "category": "Certification",
+    "enabled": true
+  },
+  {
+    "file": "PKKMB.webp",
+    "title": "PKKMB",
+    "category": "Certification",
+    "enabled": true
+  },
+  {
+    "file": "PPSTI.webp",
+    "title": "Volunteer Of Lab PPSTI(Pemrograman, Pengembangan dan Strategi IT)",
+    "category": "Certification",
+    "enabled": true
+  }
+]
