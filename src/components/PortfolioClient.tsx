@@ -88,6 +88,21 @@ export function PortfolioClient({
   }, [introDone]);
 
   useEffect(() => {
+    if (window.location.hash) {
+      const id = window.location.hash.slice(1);
+      const target = document.getElementById(id);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${window.location.search}`
+      );
+    }
+  }, []);
+
+  useEffect(() => {
     const homeTrack = document.getElementById("hero");
     const sections = Array.from(
       document.querySelectorAll<HTMLElement>("section[id], footer[id]")
