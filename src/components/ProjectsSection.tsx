@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -22,6 +23,16 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLanguage } from "@/context/language-context";
 import { CONTACT_INFO, type ProjectItem } from "@/data/portfolio";
+import {
+  CornerFillOverlay,
+  DartingArrow,
+  HoverMotionScope,
+} from "./MotionButtons";
+import {
+  getProjectGallery,
+  isImageDecoded,
+  markImageDecoded,
+} from "@/lib/image-warmup";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -322,58 +333,114 @@ function TechLogo({ id }: { id: string }) {
   }
 }
 
+const CARD_IMAGE_SIZES = "(max-width: 768px) 92vw, 540px";
+const MODAL_IMAGE_SIZES = "(max-width: 768px) 92vw, 480px";
+
 function FadeImage({
   src,
   alt,
   className,
+  sizes = CARD_IMAGE_SIZES,
+  quality = 75,
   skeletonClassName = "bg-zinc-200/85",
   draggable,
   priority = false,
+  progressiveThumb = false,
   onDimensions,
 }: {
   src: string;
   alt: string;
   className: string;
+  sizes?: string;
+  quality?: number;
   skeletonClassName?: string;
   draggable?: boolean;
   priority?: boolean;
+  progressiveThumb?: boolean;
   onDimensions?: (w: number, h: number) => void;
 }) {
-  const [loaded, setLoaded] = useState(false);
+  const isSvg = src.toLowerCase().endsWith(".svg");
+  const cacheKey = `${src}|${quality}`;
+  const [loaded, setLoaded] = useState(() => isImageDecoded(cacheKey));
+  const onDimRef = useRef(onDimensions);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    onDimRef.current = onDimensions;
+  }, [onDimensions]);
+
+  const revealNode = useCallback(
+    (node: HTMLImageElement, instant = false) => {
+      if (node.naturalWidth > 0 && node.naturalHeight > 0) {
+        onDimRef.current?.(node.naturalWidth, node.naturalHeight);
+      }
+      markImageDecoded(cacheKey);
+      if (instant || typeof node.decode !== "function") {
+        if (mountedRef.current) setLoaded(true);
+        return;
+      }
+      node
+        .decode()
+        .catch(() => {})
+        .finally(() => {
+          if (mountedRef.current) setLoaded(true);
+        });
+    },
+    [cacheKey]
+  );
 
   const imgRef = useCallback(
     (node: HTMLImageElement | null) => {
       if (node && node.complete && node.naturalWidth > 0) {
-        setLoaded(true);
-        onDimensions?.(node.naturalWidth, node.naturalHeight);
+        revealNode(node, true);
       }
     },
-    [onDimensions]
+    [revealNode]
   );
 
   return (
     <>
-      {!loaded && (
+      {!loaded && !progressiveThumb && (
         <div
           aria-hidden="true"
           className={`absolute inset-0 animate-pulse ${skeletonClassName}`}
         />
       )}
-      <img
+      {progressiveThumb && !loaded && (
+        <Image
+          src={src}
+          alt=""
+          aria-hidden="true"
+          fill
+          sizes={CARD_IMAGE_SIZES}
+          quality={70}
+          unoptimized={isSvg}
+          draggable={false}
+          className={`${className} blur-[2px] scale-[1.01]`}
+        />
+      )}
+      <Image
         ref={imgRef}
         src={src}
         alt={alt}
-        loading={priority ? "eager" : "lazy"}
+        fill
+        sizes={sizes}
+        quality={quality}
+        unoptimized={isSvg}
+        priority={priority}
         decoding="async"
         draggable={draggable}
-        onLoad={(e) => {
-          setLoaded(true);
-          const { naturalWidth, naturalHeight } = e.currentTarget;
-          if (naturalWidth > 0 && naturalHeight > 0) {
-            onDimensions?.(naturalWidth, naturalHeight);
-          }
+        onLoad={(e) => revealNode(e.currentTarget)}
+        onError={() => {
+          if (mountedRef.current) setLoaded(true);
         }}
-        onError={() => setLoaded(true)}
         className={`${className} transition-opacity duration-300 ${
           loaded ? "opacity-100" : "opacity-0"
         }`}
@@ -401,7 +468,7 @@ function ProjectCardMedia({
       }
       return;
     }
-    const delay = idx === 0 ? 40 : 2400;
+    const delay = idx === 0 ? 120 : 2400;
     const timer = window.setTimeout(() => {
       setIdx((prev) => (prev + 1) % images.length);
     }, delay);
@@ -409,7 +476,8 @@ function ProjectCardMedia({
   }, [active, idx, images.length]);
 
   const renderedImages = active ? images : images.slice(0, 1);
-  const safeIdx = active && renderedImages.length > 1 ? idx % renderedImages.length : 0;
+  const safeIdx =
+    active && renderedImages.length > 1 ? idx % renderedImages.length : 0;
 
   return (
     <div className="project-card-media relative rounded-[18px] overflow-hidden aspect-[16/10] bg-zinc-200">
@@ -422,13 +490,15 @@ function ProjectCardMedia({
             <FadeImage
               src={src}
               alt={`${title} ${i + 1}`}
-              className="project-img w-full h-full object-cover"
+              sizes={CARD_IMAGE_SIZES}
+              quality={70}
+              className="project-img object-cover"
             />
           </div>
         ))}
       </div>
       {images.length > 1 && (
-        <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-sm">
+        <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/65">
           {images.map((_, dotIdx) => (
             <span
               key={dotIdx}
@@ -443,77 +513,474 @@ function ProjectCardMedia({
   );
 }
 
-export function ProjectsSection({ items }: { items: ProjectItem[] }) {
+const ProjectCard = memo(function ProjectCard({
+  project,
+  onOpen,
+}: {
+  project: ProjectItem;
+  onOpen: (project: ProjectItem) => void;
+}) {
+  const [active, setActive] = useState(false);
+  const hoverTimerRef = useRef<number | null>(null);
+  const gallery = getProjectGallery(project);
+
+  const clearHoverTimer = useCallback(() => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearHoverTimer, [clearHoverTimer]);
+
+  return (
+    <article
+      onClick={() => onOpen(project)}
+      onMouseEnter={() => {
+        if (gallery.length <= 1) return;
+        clearHoverTimer();
+        hoverTimerRef.current = window.setTimeout(() => {
+          setActive(true);
+          hoverTimerRef.current = null;
+        }, 250);
+      }}
+      onMouseLeave={() => {
+        clearHoverTimer();
+        setActive(false);
+      }}
+      onFocus={() => {
+        if (gallery.length > 1) setActive(true);
+      }}
+      onBlur={() => {
+        clearHoverTimer();
+        setActive(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen(project);
+        }
+      }}
+      role="button"
+      tabIndex={0}
+      className="project-card rounded-[28px] p-5 sm:p-6 flex flex-col justify-between cursor-pointer text-left"
+    >
+      <ProjectCardMedia images={gallery} title={project.title} active={active} />
+      <div className="mt-4 px-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+            {project.period}
+          </span>
+          <span className="text-[12px] font-medium text-zinc-500">
+            {project.role}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {project.techStack.map((tech) => (
+            <span
+              key={tech.name}
+              title={tech.name}
+              aria-label={tech.name}
+              className="w-9 h-9 rounded-xl bg-white border border-black/[0.06] flex items-center justify-center shadow-[0_2px_8px_rgba(0,0,0,0.03)]"
+            >
+              <TechLogo id={tech.id} />
+            </span>
+          ))}
+        </div>
+        <div className="mt-3.5 flex items-end justify-between gap-4">
+          <h3 className="font-display font-bold text-[19px] sm:text-[21px] leading-snug text-[#0A0A0A] max-w-[85%]">
+            {project.title}
+          </h3>
+          <span
+            className="project-arrow shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-sm"
+            aria-hidden="true"
+          >
+            <ArrowRight className="w-4 h-4" />
+          </span>
+        </div>
+      </div>
+    </article>
+  );
+});
+
+const ProjectModalBody = memo(function ProjectModalBody({
+  project,
+  onClose,
+}: {
+  project: ProjectItem;
+  onClose: () => void;
+}) {
   const { lang, t } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
+  const [trackIdx, setTrackIdx] = useState(() =>
+    project.images.length > 1 ? 1 : 0
+  );
+  const [skipTransition, setSkipTransition] = useState(false);
+  const [isModalMediaHovered, setIsModalMediaHovered] = useState(false);
+  const [landscapeMap, setLandscapeMap] = useState<Record<string, boolean>>({});
+  const swipeStartX = useRef<number | null>(null);
+
+  const galleryImages = getProjectGallery(project);
+  const total = galleryImages.length;
+  const trackSlides =
+    total > 1
+      ? [galleryImages[total - 1], ...galleryImages, galleryImages[0]]
+      : galleryImages;
+  const safeIdx = total > 1 ? (trackIdx - 1 + total) % total : 0;
+
+  const handleSlide = useCallback(
+    (dir: -1 | 1) => {
+      if (total <= 1) return;
+      setSkipTransition(false);
+      setTrackIdx((prev) => {
+        if (prev <= 0 && dir < 0) return total - 1;
+        if (prev >= total + 1 && dir > 0) return 2;
+        return prev + dir;
+      });
+    },
+    [total]
+  );
+
+  useEffect(() => {
+    if (total <= 1 || isModalMediaHovered) return;
+    const timer = window.setTimeout(() => {
+      handleSlide(1);
+    }, 3500);
+    return () => window.clearTimeout(timer);
+  }, [total, trackIdx, isModalMediaHovered, handleSlide]);
+
+  useEffect(() => {
+    if (total <= 1) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft") {
+        handleSlide(-1);
+      } else if (e.key === "ArrowRight") {
+        handleSlide(1);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [total, handleSlide]);
+
+  return (
+    <motion.div
+      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      className="grid grid-cols-1 md:grid-cols-12 h-[88vh] md:h-[580px] max-h-[88vh] bg-[#08070C] border border-white/10 rounded-3xl overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.65)]"
+    >
+      {/* Left Group: Horizontal Slide Track (same feel as card hover) */}
+      <div
+        onMouseEnter={() => setIsModalMediaHovered(true)}
+        onMouseLeave={() => setIsModalMediaHovered(false)}
+        onPointerDown={(e) => {
+          swipeStartX.current = e.clientX;
+        }}
+        onPointerUp={(e) => {
+          if (swipeStartX.current === null) return;
+          const deltaX = e.clientX - swipeStartX.current;
+          swipeStartX.current = null;
+          if (Math.abs(deltaX) > 40) {
+            handleSlide(deltaX < 0 ? 1 : -1);
+          }
+        }}
+        onPointerCancel={() => {
+          swipeStartX.current = null;
+        }}
+        className="md:col-span-6 relative bg-[#040306] border-b md:border-b-0 md:border-r border-white/[0.08] h-[250px] md:h-full overflow-hidden touch-pan-y select-none"
+      >
+        <div className="relative w-full h-full overflow-hidden">
+          <div
+            onTransitionEnd={(e) => {
+              if (e.target !== e.currentTarget || total <= 1) return;
+              if (trackIdx === 0) {
+                setSkipTransition(true);
+                setTrackIdx(total);
+              } else if (trackIdx === total + 1) {
+                setSkipTransition(true);
+                setTrackIdx(1);
+              }
+            }}
+            className={`flex w-full h-full ${
+              skipTransition
+                ? "transition-none"
+                : "transition-transform duration-700 ease-out"
+            }`}
+            style={{ transform: `translateX(-${trackIdx * 100}%)` }}
+          >
+            {trackSlides.map((src, i) => {
+              const isLandscape = landscapeMap[src] ?? true;
+              const logicalIdx = total > 1 ? (i - 1 + total) % total : 0;
+              return (
+                <div
+                  key={`${src}-${i}`}
+                  className="relative w-full h-full shrink-0 flex items-center justify-center overflow-hidden"
+                >
+                  <FadeImage
+                    src={src}
+                    alt={`${project.title} preview ${logicalIdx + 1}`}
+                    sizes={MODAL_IMAGE_SIZES}
+                    quality={85}
+                    progressiveThumb={logicalIdx === 0}
+                    skeletonClassName="bg-white/[0.06]"
+                    draggable={false}
+                    priority={logicalIdx <= 1}
+                    onDimensions={(naturalWidth, naturalHeight) => {
+                      const nextLandscape = naturalWidth > naturalHeight;
+                      setLandscapeMap((prev) =>
+                        prev[src] === nextLandscape
+                          ? prev
+                          : { ...prev, [src]: nextLandscape }
+                      );
+                    }}
+                    className={
+                      isLandscape
+                        ? "object-contain pointer-events-none"
+                        : "object-cover pointer-events-none"
+                    }
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <motion.button
+          type="button"
+          onClick={() => handleSlide(-1)}
+          disabled={total <= 1}
+          aria-label="Previous image"
+          whileHover={
+            total > 1 && !prefersReducedMotion ? { scale: 1.08 } : undefined
+          }
+          whileTap={
+            total > 1 && !prefersReducedMotion ? { scale: 0.92 } : undefined
+          }
+          transition={{ type: "spring", stiffness: 420, damping: 24 }}
+          className={`absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/70 border border-white/15 text-white flex items-center justify-center transition-colors duration-200 ${
+            total > 1
+              ? "hover:bg-black/85 cursor-pointer"
+              : "opacity-35 cursor-not-allowed"
+          }`}
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </motion.button>
+        <motion.button
+          type="button"
+          onClick={() => handleSlide(1)}
+          disabled={total <= 1}
+          aria-label="Next image"
+          whileHover={
+            total > 1 && !prefersReducedMotion ? { scale: 1.08 } : undefined
+          }
+          whileTap={
+            total > 1 && !prefersReducedMotion ? { scale: 0.92 } : undefined
+          }
+          transition={{ type: "spring", stiffness: 420, damping: 24 }}
+          className={`absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/70 border border-white/15 text-white flex items-center justify-center transition-colors duration-200 ${
+            total > 1
+              ? "hover:bg-black/85 cursor-pointer"
+              : "opacity-35 cursor-not-allowed"
+          }`}
+        >
+          <ChevronRight className="w-4 h-4" />
+        </motion.button>
+
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/70 border border-white/10">
+          {total > 1 && (
+            <div className="flex items-center gap-1.5">
+              {galleryImages.map((_, dotIdx) => (
+                <motion.button
+                  key={dotIdx}
+                  type="button"
+                  onClick={() => {
+                    setSkipTransition(false);
+                    setTrackIdx(total > 1 ? dotIdx + 1 : 0);
+                  }}
+                  aria-label={`Slide ${dotIdx + 1}`}
+                  whileHover={!prefersReducedMotion ? { scale: 1.25 } : undefined}
+                  whileTap={!prefersReducedMotion ? { scale: 0.9 } : undefined}
+                  transition={{ duration: 0.15 }}
+                  className={`h-1.5 rounded-full transition-all duration-200 ${
+                    dotIdx === safeIdx
+                      ? "w-5 bg-[#52A8FF]"
+                      : "w-1.5 bg-white/40 hover:bg-white/70"
+                  }`}
+                />
+              ))}
+            </div>
+          )}
+          <span className="font-mono text-[10px] text-zinc-300">
+            {safeIdx + 1} / {total}
+          </span>
+        </div>
+      </div>
+
+      {/* Right Group: Info, Scrollable Tabs, & Interactive Actions */}
+      <div className="md:col-span-6 bg-[#0C0B10] p-6 sm:p-8 flex flex-col h-full min-h-0 overflow-hidden relative">
+        <motion.button
+          type="button"
+          onClick={onClose}
+          aria-label="Close modal"
+          whileHover={{ scale: 1.06 }}
+          whileTap={{ scale: 0.94 }}
+          transition={{ type: "spring", stiffness: 420, damping: 24 }}
+          className="absolute top-5 right-5 z-10 w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-zinc-300 hover:text-white flex items-center justify-center transition-all duration-200 hover:rotate-90"
+        >
+          <X className="w-4 h-4" />
+        </motion.button>
+
+        <DialogHeader className="pr-10 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-2">
+            <span>{project.period}</span>
+            <span className="text-zinc-600">·</span>
+            <span className="text-[#52A8FF]">{project.role}</span>
+          </div>
+          <DialogTitle className="font-display font-bold text-[22px] sm:text-[26px] leading-snug text-white text-left">
+            {project.title}
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            {project.desc[lang]}
+          </DialogDescription>
+        </DialogHeader>
+
+        <Tabs defaultValue="background" className="mt-5 flex-1 min-h-0 flex flex-col">
+          <div className="shrink-0 self-start">
+            <TabsList className="bg-[#040306] border border-white/[0.08] p-1 rounded-full">
+              <TabsTrigger
+                value="background"
+                className="rounded-full px-4 py-1.5 text-[13px] text-zinc-400 hover:text-white data-[state=active]:bg-white data-[state=active]:text-[#0A0A0A] transition-colors"
+              >
+                {t("proj.tabBg")}
+              </TabsTrigger>
+              <TabsTrigger
+                value="tech"
+                className="rounded-full px-4 py-1.5 text-[13px] text-zinc-400 hover:text-white data-[state=active]:bg-white data-[state=active]:text-[#0A0A0A] transition-colors"
+              >
+                {t("proj.tabTech")}
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
+          <div className="mt-4 flex-1 min-h-0 overflow-y-auto pr-2">
+            <TabsContent value="background" className="mt-0 space-y-4">
+              <p className="text-[14px] sm:text-[15px] text-zinc-300 leading-relaxed">
+                {project.desc[lang]}
+              </p>
+              <ul className="space-y-2.5 text-[13px] sm:text-[14px] text-zinc-400">
+                {project.highlights[lang].map((point) => (
+                  <li key={point} className="flex items-start gap-2.5">
+                    <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#52A8FF] shrink-0" />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+            </TabsContent>
+
+            <TabsContent value="tech" className="mt-0">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {project.techStack.map((tech) => (
+                  <div
+                    key={tech.name}
+                    className="flex items-center gap-3 rounded-2xl bg-[#040306] border border-white/[0.08] hover:border-[#52A8FF]/40 p-3.5 transition-colors"
+                  >
+                    <TechLogo id={tech.id} />
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-semibold text-white truncate">
+                        {tech.name}
+                      </p>
+                      <p className="text-[11px] text-zinc-400 truncate">
+                        {tech.role}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </TabsContent>
+          </div>
+        </Tabs>
+
+        {(project.repoUrl || project.liveUrl) && (
+          <div className="mt-5 pt-4 border-t border-white/[0.08] flex flex-wrap items-center gap-3 shrink-0">
+            {project.repoUrl && (
+              <HoverMotionScope>
+                <motion.a
+                  href={project.repoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  initial="rest"
+                  whileHover="hover"
+                  whileTap="tap"
+                  variants={{
+                    rest: { scale: 1 },
+                    hover: { y: -2, scale: 1.02 },
+                    tap: { y: 0, scale: 0.98 },
+                  }}
+                  transition={{ type: "spring", stiffness: 420, damping: 24 }}
+                  className="group relative overflow-hidden inline-flex items-center px-5 py-2.5 rounded-full bg-[#040306] text-white text-[13px] font-medium border border-white/15"
+                >
+                  <CornerFillOverlay colorClass="bg-white" />
+                  <span className="relative z-10 inline-flex items-center gap-2.5 group-hover:text-[#0A0A0A] transition-colors duration-300">
+                    <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true">
+                      <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+                    </svg>
+                    <span>{t("proj.repo")}</span>
+                    <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </span>
+                </motion.a>
+              </HoverMotionScope>
+            )}
+            {project.liveUrl && (
+              <HoverMotionScope>
+                <motion.a
+                  href={project.liveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  initial="rest"
+                  whileHover="hover"
+                  whileTap="tap"
+                  variants={{
+                    rest: { scale: 1 },
+                    hover: { y: -2, scale: 1.02 },
+                    tap: { y: 0, scale: 0.98 },
+                  }}
+                  transition={{ type: "spring", stiffness: 420, damping: 24 }}
+                  className="group relative overflow-hidden inline-flex items-center px-5 py-2.5 rounded-full bg-[#52A8FF] text-[#040306] text-[13px] font-semibold shadow-[0_0_24px_rgba(82,168,255,0.25)] hover:shadow-[0_0_28px_rgba(56,189,248,0.45)]"
+                >
+                  <CornerFillOverlay colorClass="bg-white" />
+                  <span className="relative z-10 inline-flex items-center gap-2.5">
+                    <ExternalLink className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    <span>{t("proj.live")}</span>
+                  </span>
+                </motion.a>
+              </HoverMotionScope>
+            )}
+          </div>
+        )}
+      </div>
+    </motion.div>
+  );
+});
+
+export function ProjectsSection({ items }: { items: ProjectItem[] }) {
+  const { t } = useLanguage();
   const sectionRef = useRef<HTMLElement>(null);
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
     null
   );
   const [isVisible, setIsVisible] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [activeCardTitle, setActiveCardTitle] = useState<string | null>(null);
-  const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [isModalMediaHovered, setIsModalMediaHovered] = useState(false);
-  const [landscapeMap, setLandscapeMap] = useState<Record<string, boolean>>({});
-  const swipeStartX = useRef<number | null>(null);
 
-  const openProject = (project: ProjectItem) => {
+  const openProject = useCallback((project: ProjectItem) => {
     setSelectedProject(project);
     setIsVisible(true);
     setDialogOpen(true);
-    setActiveImageIndex(0);
-    setIsModalMediaHovered(false);
-  };
+  }, []);
 
-  const selectSlide = (nextIdx: number) => {
-    setActiveImageIndex(nextIdx);
-  };
-
-  const closeModal = () => {
+  const closeModal = useCallback(() => {
     setIsVisible(false);
-  };
-
-  const handleSlide = (dir: -1 | 1) => {
-    if (!selectedProject || selectedProject.images.length <= 1) return;
-    const total = selectedProject.images.length;
-    const nextIdx = (activeImageIndex + dir + total) % total;
-    selectSlide(nextIdx);
-  };
-
-  useEffect(() => {
-    if (
-      !dialogOpen ||
-      !selectedProject ||
-      selectedProject.images.length <= 1 ||
-      isModalMediaHovered
-    ) {
-      return;
-    }
-    const total = selectedProject.images.length;
-    const timer = window.setTimeout(() => {
-      const nextIdx = (activeImageIndex + 1) % total;
-      selectSlide(nextIdx);
-    }, 3500);
-    return () => window.clearTimeout(timer);
-  }, [dialogOpen, selectedProject, activeImageIndex, isModalMediaHovered]);
-
-  useEffect(() => {
-    if (!dialogOpen || !selectedProject || selectedProject.images.length <= 1) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "ArrowLeft") {
-        const nextIdx =
-          (activeImageIndex - 1 + selectedProject.images.length) %
-          selectedProject.images.length;
-        selectSlide(nextIdx);
-      } else if (e.key === "ArrowRight") {
-        const nextIdx = (activeImageIndex + 1) % selectedProject.images.length;
-        selectSlide(nextIdx);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [dialogOpen, selectedProject, activeImageIndex]);
+  }, []);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -568,18 +1035,34 @@ export function ProjectsSection({ items }: { items: ProjectItem[] }) {
               {t("proj.h2").trim()}
             </span>
           </h2>
-          <a
-            href={CONTACT_INFO.github}
-            target="_blank"
-            rel="noopener noreferrer"
-            id="view-all-projects-btn"
-            className="self-start sm:self-auto inline-flex items-center gap-3.5 bg-[#0A0A0A] hover:bg-zinc-800 text-white text-[14px] font-medium pl-6 pr-2.5 py-2.5 rounded-full transition-colors"
-          >
-            <span>{t("proj.all")}</span>
-            <span className="w-8 h-8 rounded-full bg-white text-[#0A0A0A] flex items-center justify-center text-sm">
-              <ArrowUpRight className="w-4 h-4" />
-            </span>
-          </a>
+          <HoverMotionScope>
+            <motion.a
+              href={CONTACT_INFO.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              id="view-all-projects-btn"
+              initial="rest"
+              whileHover="hover"
+              whileTap="tap"
+              variants={{
+                rest: { scale: 1 },
+                hover: { y: -2, scale: 1.02 },
+                tap: { y: 0, scale: 0.98 },
+              }}
+              transition={{ type: "spring", stiffness: 420, damping: 24 }}
+              className="group relative overflow-hidden self-start sm:self-auto inline-flex items-center bg-[#0A0A0A] text-white text-[14px] font-medium pl-6 pr-2.5 py-2.5 rounded-full border border-[#0A0A0A]"
+            >
+              <CornerFillOverlay colorClass="bg-white" />
+              <span className="relative z-10 inline-flex items-center gap-3.5 group-hover:text-[#0A0A0A] transition-colors duration-300">
+                <span>{t("proj.all")}</span>
+                <span className="w-8 h-8 rounded-full bg-white group-hover:bg-[#0A0A0A] text-[#0A0A0A] group-hover:text-white flex items-center justify-center text-sm transition-colors duration-300">
+                  <DartingArrow className="w-4 h-4">
+                    <ArrowUpRight className="w-4 h-4" />
+                  </DartingArrow>
+                </span>
+              </span>
+            </motion.a>
+          </HoverMotionScope>
         </div>
 
         <div
@@ -587,66 +1070,7 @@ export function ProjectsSection({ items }: { items: ProjectItem[] }) {
           className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-7 sm:gap-8"
         >
           {items.map((p) => (
-            <article
-              key={p.title}
-              onClick={() => openProject(p)}
-              onMouseEnter={() => setActiveCardTitle(p.title)}
-              onMouseLeave={() =>
-                setActiveCardTitle((prev) => (prev === p.title ? null : prev))
-              }
-              onFocus={() => setActiveCardTitle(p.title)}
-              onBlur={() =>
-                setActiveCardTitle((prev) => (prev === p.title ? null : prev))
-              }
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  openProject(p);
-                }
-              }}
-              role="button"
-              tabIndex={0}
-              className="project-card rounded-[28px] p-5 sm:p-6 flex flex-col justify-between cursor-pointer text-left"
-            >
-              <ProjectCardMedia
-                images={p.images.length > 0 ? p.images : [p.img]}
-                title={p.title}
-                active={activeCardTitle === p.title}
-              />
-              <div className="mt-4 px-1">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
-                    {p.period}
-                  </span>
-                  <span className="text-[12px] font-medium text-zinc-500">
-                    {p.role}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {p.techStack.map((tech) => (
-                    <span
-                      key={tech.name}
-                      title={tech.name}
-                      aria-label={tech.name}
-                      className="w-9 h-9 rounded-xl bg-white border border-black/[0.06] flex items-center justify-center shadow-[0_2px_8px_rgba(0,0,0,0.03)]"
-                    >
-                      <TechLogo id={tech.id} />
-                    </span>
-                  ))}
-                </div>
-                <div className="mt-3.5 flex items-end justify-between gap-4">
-                  <h3 className="font-display font-bold text-[19px] sm:text-[21px] leading-snug text-[#0A0A0A] max-w-[85%]">
-                    {p.title}
-                  </h3>
-                  <span
-                    className="project-arrow shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-sm"
-                    aria-hidden="true"
-                  >
-                    <ArrowRight className="w-4 h-4" />
-                  </span>
-                </div>
-              </div>
-            </article>
+            <ProjectCard key={p.title} project={p} onOpen={openProject} />
           ))}
         </div>
       </div>
@@ -667,241 +1091,13 @@ export function ProjectsSection({ items }: { items: ProjectItem[] }) {
               setSelectedProject(null);
             }}
           >
-            {isVisible && selectedProject && (() => {
-              const galleryImages =
-                selectedProject.images.length > 0
-                  ? selectedProject.images
-                  : [selectedProject.img];
-              const safeIdx = activeImageIndex % galleryImages.length;
-              const currentSrc = galleryImages[safeIdx];
-              const isLandscape = landscapeMap[currentSrc] ?? true;
-
-              return (
-                <motion.div
-                  key={selectedProject.title}
-                  initial={
-                    prefersReducedMotion
-                      ? { opacity: 0 }
-                      : { opacity: 0, scale: 0.94, y: 12 }
-                  }
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={
-                    prefersReducedMotion
-                      ? { opacity: 0 }
-                      : { opacity: 0, scale: 0.96, y: 8 }
-                  }
-                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                  className="grid grid-cols-1 md:grid-cols-12 h-[88vh] md:h-[580px] max-h-[88vh] bg-[#08070C] border border-white/10 rounded-3xl overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.65)]"
-                >
-                  {/* Left Group: Single Active Image Slider */}
-                  <div
-                    onMouseEnter={() => setIsModalMediaHovered(true)}
-                  onMouseLeave={() => setIsModalMediaHovered(false)}
-                  onPointerDown={(e) => {
-                    swipeStartX.current = e.clientX;
-                  }}
-                  onPointerUp={(e) => {
-                    if (swipeStartX.current === null) return;
-                    const deltaX = e.clientX - swipeStartX.current;
-                    swipeStartX.current = null;
-                    if (Math.abs(deltaX) > 40) {
-                      handleSlide(deltaX < 0 ? 1 : -1);
-                    }
-                  }}
-                  onPointerCancel={() => {
-                    swipeStartX.current = null;
-                  }}
-                  className="md:col-span-6 relative bg-[#040306] border-b md:border-b-0 md:border-r border-white/[0.08] h-[250px] md:h-full overflow-hidden touch-pan-y select-none"
-                >
-                  <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
-                    <FadeImage
-                      key={currentSrc}
-                      src={currentSrc}
-                      alt={`${selectedProject.title} preview ${safeIdx + 1}`}
-                      skeletonClassName="bg-white/[0.06]"
-                      draggable={false}
-                      priority={safeIdx === 0}
-                      onDimensions={(naturalWidth, naturalHeight) => {
-                        const nextLandscape = naturalWidth > naturalHeight;
-                        setLandscapeMap((prev) =>
-                          prev[currentSrc] === nextLandscape
-                            ? prev
-                            : { ...prev, [currentSrc]: nextLandscape }
-                        );
-                      }}
-                      className={
-                        isLandscape
-                          ? "w-full h-auto max-h-full object-contain pointer-events-none"
-                          : "w-full h-full object-cover pointer-events-none"
-                      }
-                    />
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleSlide(-1)}
-                    disabled={galleryImages.length <= 1}
-                    aria-label="Previous image"
-                    className={`absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/70 border border-white/15 text-white flex items-center justify-center transition-all duration-200 ${
-                      galleryImages.length > 1
-                        ? "hover:bg-black/85 hover:scale-105 cursor-pointer"
-                        : "opacity-35 cursor-not-allowed"
-                    }`}
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSlide(1)}
-                    disabled={galleryImages.length <= 1}
-                    aria-label="Next image"
-                    className={`absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/70 border border-white/15 text-white flex items-center justify-center transition-all duration-200 ${
-                      galleryImages.length > 1
-                        ? "hover:bg-black/85 hover:scale-105 cursor-pointer"
-                        : "opacity-35 cursor-not-allowed"
-                    }`}
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-
-                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/70 border border-white/10">
-                    {galleryImages.length > 1 && (
-                      <div className="flex items-center gap-1.5">
-                        {galleryImages.map((_, dotIdx) => (
-                          <button
-                            key={dotIdx}
-                            type="button"
-                            onClick={() => selectSlide(dotIdx)}
-                            aria-label={`Slide ${dotIdx + 1}`}
-                            className={`h-1.5 rounded-full transition-all duration-200 ${
-                              dotIdx === safeIdx
-                                ? "w-5 bg-[#52A8FF]"
-                                : "w-1.5 bg-white/40 hover:bg-white/70"
-                            }`}
-                          />
-                        ))}
-                      </div>
-                    )}
-                    <span className="font-mono text-[10px] text-zinc-300">
-                      {safeIdx + 1} / {galleryImages.length}
-                    </span>
-                  </div>
-                  </div>
-
-                  {/* Right Group: Info, Scrollable Tabs, & Interactive Actions */}
-                  <div className="md:col-span-6 bg-[#0C0B10] p-6 sm:p-8 flex flex-col h-full min-h-0 overflow-hidden relative">
-                    <button
-                      type="button"
-                      onClick={closeModal}
-                      aria-label="Close modal"
-                      className="absolute top-5 right-5 z-10 w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-zinc-300 hover:text-white flex items-center justify-center transition-all duration-200 hover:rotate-90"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-
-                    <DialogHeader className="pr-10 shrink-0">
-                      <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-2">
-                        <span>{selectedProject.period}</span>
-                        <span className="text-zinc-600">·</span>
-                        <span className="text-[#52A8FF]">{selectedProject.role}</span>
-                      </div>
-                      <DialogTitle className="font-display font-bold text-[22px] sm:text-[26px] leading-snug text-white text-left">
-                        {selectedProject.title}
-                      </DialogTitle>
-                      <DialogDescription className="sr-only">
-                        {selectedProject.desc[lang]}
-                      </DialogDescription>
-                    </DialogHeader>
-
-                    <Tabs defaultValue="background" className="mt-5 flex-1 min-h-0 flex flex-col">
-                      <div className="shrink-0 self-start">
-                        <TabsList className="bg-[#040306] border border-white/[0.08] p-1 rounded-full">
-                      <TabsTrigger
-                        value="background"
-                        className="rounded-full px-4 py-1.5 text-[13px] text-zinc-400 hover:text-white data-[state=active]:bg-white data-[state=active]:text-[#0A0A0A] transition-colors"
-                      >
-                        {t("proj.tabBg")}
-                      </TabsTrigger>
-                      <TabsTrigger
-                        value="tech"
-                        className="rounded-full px-4 py-1.5 text-[13px] text-zinc-400 hover:text-white data-[state=active]:bg-white data-[state=active]:text-[#0A0A0A] transition-colors"
-                      >
-                        {t("proj.tabTech")}
-                        </TabsTrigger>
-                      </TabsList>
-                      </div>
-
-                      <div className="mt-4 flex-1 min-h-0 overflow-y-auto pr-2">
-                      <TabsContent value="background" className="mt-0 space-y-4">
-                        <p className="text-[14px] sm:text-[15px] text-zinc-300 leading-relaxed">
-                          {selectedProject.desc[lang]}
-                        </p>
-                        <ul className="space-y-2.5 text-[13px] sm:text-[14px] text-zinc-400">
-                          {selectedProject.highlights[lang].map((point) => (
-                            <li key={point} className="flex items-start gap-2.5">
-                              <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#52A8FF] shrink-0" />
-                              <span>{point}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </TabsContent>
-
-                      <TabsContent value="tech" className="mt-0">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {selectedProject.techStack.map((tech) => (
-                            <div
-                              key={tech.name}
-                              className="flex items-center gap-3 rounded-2xl bg-[#040306] border border-white/[0.08] hover:border-[#52A8FF]/40 p-3.5 transition-colors"
-                            >
-                              <TechLogo id={tech.id} />
-                              <div className="min-w-0">
-                                <p className="text-[13px] font-semibold text-white truncate">
-                                  {tech.name}
-                                </p>
-                                <p className="text-[11px] text-zinc-400 truncate">
-                                  {tech.role}
-                                </p>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </TabsContent>
-                      </div>
-                    </Tabs>
-
-                    {(selectedProject.repoUrl || selectedProject.liveUrl) && (
-                      <div className="mt-5 pt-4 border-t border-white/[0.08] flex flex-wrap items-center gap-3 shrink-0">
-                      {selectedProject.repoUrl && (
-                        <a
-                          href={selectedProject.repoUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="group inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-[#040306] hover:bg-white/[0.08] text-white text-[13px] font-medium border border-white/15 hover:border-white/30 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0"
-                        >
-                          <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true">
-                            <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
-                          </svg>
-                          <span>{t("proj.repo")}</span>
-                          <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                        </a>
-                      )}
-                      {selectedProject.liveUrl && (
-                        <a
-                          href={selectedProject.liveUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="group inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-[#52A8FF] hover:bg-[#38BDF8] text-[#040306] text-[13px] font-semibold shadow-[0_0_24px_rgba(82,168,255,0.25)] hover:shadow-[0_0_28px_rgba(56,189,248,0.45)] transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0"
-                        >
-                          <ExternalLink className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                          <span>{t("proj.live")}</span>
-                        </a>
-                      )}
-                      </div>
-                    )}
-                  </div>
-                </motion.div>
-              );
-            })()}
+            {isVisible && selectedProject && (
+              <ProjectModalBody
+                key={selectedProject.title}
+                project={selectedProject}
+                onClose={closeModal}
+              />
+            )}
           </AnimatePresence>
         </DialogContent>
       </Dialog>
