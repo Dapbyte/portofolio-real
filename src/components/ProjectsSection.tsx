@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
@@ -203,8 +204,97 @@ function TechLogo({ id }: { id: string }) {
           <rect x="10" y="10" width="12" height="12" rx="2" fill="none" stroke="#FFF" strokeWidth="2" />
         </svg>
       );
+    case "ros2":
+      return (
+        <svg viewBox="0 0 32 32" className="w-7 h-7 shrink-0">
+          <rect x="3" y="3" width="26" height="26" rx="6" fill="#22314E" />
+          <circle cx="10.5" cy="11" r="2.2" fill="#38BDF8" />
+          <circle cx="16" cy="11" r="2.2" fill="#38BDF8" />
+          <circle cx="21.5" cy="11" r="2.2" fill="#38BDF8" />
+          <circle cx="10.5" cy="16.5" r="2.2" fill="#FFFFFF" />
+          <circle cx="16" cy="16.5" r="2.2" fill="#FFFFFF" />
+          <circle cx="21.5" cy="16.5" r="2.2" fill="#FFFFFF" />
+          <circle cx="10.5" cy="22" r="2.2" fill="#38BDF8" />
+          <circle cx="16" cy="22" r="2.2" fill="#38BDF8" />
+          <circle cx="21.5" cy="22" r="2.2" fill="#38BDF8" />
+        </svg>
+      );
+    case "gazebo":
+      return (
+        <svg viewBox="0 0 32 32" className="w-7 h-7 shrink-0">
+          <polygon points="16,4 27,10 27,22 16,28 5,22 5,10" fill="#F58220" />
+          <path d="M16 4v12l11-6M16 16L5 10M16 16v12" stroke="#FFFFFF" strokeWidth="1.8" fill="none" />
+        </svg>
+      );
+    case "nodejs":
+      return (
+        <svg viewBox="0 0 32 32" className="w-7 h-7 shrink-0">
+          <polygon points="16,3 27.5,9.5 27.5,22.5 16,29 4.5,22.5 4.5,9.5" fill="#339933" />
+          <text
+            x="16"
+            y="19"
+            textAnchor="middle"
+            fill="#FFFFFF"
+            fontSize="8"
+            fontWeight="800"
+            fontFamily="Inter,sans-serif"
+          >
+            JS
+          </text>
+        </svg>
+      );
+    case "puppeteer":
+      return (
+        <svg viewBox="0 0 32 32" className="w-7 h-7 shrink-0">
+          <rect x="4" y="4" width="24" height="24" rx="6" fill="#01D8A2" />
+          <circle cx="16" cy="15" r="5.5" fill="none" stroke="#0B1F1A" strokeWidth="2.2" />
+          <path d="M11 22h10" stroke="#0B1F1A" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+      );
+    case "mcp":
+      return (
+        <svg viewBox="0 0 32 32" className="w-7 h-7 shrink-0">
+          <rect x="4" y="4" width="24" height="24" rx="6" fill="#18181B" />
+          <path
+            d="M10 21V11l4 5 4-5v10M22 12v8"
+            fill="none"
+            stroke="#38BDF8"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
+    case "tidb":
+      return (
+        <svg viewBox="0 0 32 32" className="w-7 h-7 shrink-0">
+          <polygon points="16,4 27,10 27,22 16,28 5,22 5,10" fill="#E30C34" />
+          <path d="M11 12h10M16 12v10" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+      );
+    case "vitest":
+      return (
+        <svg viewBox="0 0 32 32" className="w-7 h-7 shrink-0">
+          <rect x="4" y="4" width="24" height="24" rx="6" fill="#729B1B" />
+          <path d="M10 11l6 11 6-11" fill="none" stroke="#FCC72B" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case "vercel":
+      return (
+        <svg viewBox="0 0 32 32" className="w-7 h-7 shrink-0">
+          <rect x="4" y="4" width="24" height="24" rx="6" fill="#0A0A0A" />
+          <polygon points="16,9 24,22 8,22" fill="#FFFFFF" />
+        </svg>
+      );
+    case "render":
+      return (
+        <svg viewBox="0 0 32 32" className="w-7 h-7 shrink-0">
+          <rect x="4" y="4" width="24" height="24" rx="6" fill="#000000" />
+          <circle cx="13" cy="14" r="4" fill="#46E3B7" />
+          <path d="M13 18h6a4 4 0 0 1 0 8h-6z" fill="#46E3B7" />
+        </svg>
+      );
     case "jetson":
-    default:
       return (
         <svg viewBox="0 0 32 32" className="w-7 h-7 shrink-0">
           <rect x="4" y="4" width="24" height="24" rx="6" fill="#76B900" />
@@ -218,8 +308,15 @@ function TechLogo({ id }: { id: string }) {
             fontWeight="800"
             fontFamily="Inter,sans-serif"
           >
-            AI
+            NV
           </text>
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 32 32" className="w-7 h-7 shrink-0">
+          <rect x="4" y="4" width="24" height="24" rx="6" fill="#27272A" />
+          <path d="M12 12l-3 4 3 4M20 12l3 4-3 4M17 10l-2 12" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
   }
@@ -231,6 +328,7 @@ function FadeImage({
   className,
   skeletonClassName = "bg-zinc-200/85",
   draggable,
+  priority = false,
   onDimensions,
 }: {
   src: string;
@@ -238,6 +336,7 @@ function FadeImage({
   className: string;
   skeletonClassName?: string;
   draggable?: boolean;
+  priority?: boolean;
   onDimensions?: (w: number, h: number) => void;
 }) {
   const [loaded, setLoaded] = useState(false);
@@ -264,7 +363,7 @@ function FadeImage({
         ref={imgRef}
         src={src}
         alt={alt}
-        loading="lazy"
+        loading={priority ? "eager" : "lazy"}
         decoding="async"
         draggable={draggable}
         onLoad={(e) => {
@@ -313,7 +412,7 @@ function ProjectCardMedia({
   const safeIdx = active && renderedImages.length > 1 ? idx % renderedImages.length : 0;
 
   return (
-    <div className="relative rounded-[18px] overflow-hidden aspect-[16/10] bg-zinc-200">
+    <div className="project-card-media relative rounded-[18px] overflow-hidden aspect-[16/10] bg-zinc-200">
       <div
         className="flex w-full h-full transition-transform duration-700 ease-out"
         style={{ transform: `translateX(-${safeIdx * 100}%)` }}
@@ -346,10 +445,13 @@ function ProjectCardMedia({
 
 export function ProjectsSection({ items }: { items: ProjectItem[] }) {
   const { lang, t } = useLanguage();
+  const prefersReducedMotion = useReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
     null
   );
+  const [isVisible, setIsVisible] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
   const [activeCardTitle, setActiveCardTitle] = useState<string | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isModalMediaHovered, setIsModalMediaHovered] = useState(false);
@@ -358,45 +460,60 @@ export function ProjectsSection({ items }: { items: ProjectItem[] }) {
 
   const openProject = (project: ProjectItem) => {
     setSelectedProject(project);
+    setIsVisible(true);
+    setDialogOpen(true);
     setActiveImageIndex(0);
     setIsModalMediaHovered(false);
+  };
+
+  const selectSlide = (nextIdx: number) => {
+    setActiveImageIndex(nextIdx);
+  };
+
+  const closeModal = () => {
+    setIsVisible(false);
   };
 
   const handleSlide = (dir: -1 | 1) => {
     if (!selectedProject || selectedProject.images.length <= 1) return;
     const total = selectedProject.images.length;
-    setActiveImageIndex((prev) => (prev + dir + total) % total);
+    const nextIdx = (activeImageIndex + dir + total) % total;
+    selectSlide(nextIdx);
   };
 
   useEffect(() => {
-    if (!selectedProject || selectedProject.images.length <= 1 || isModalMediaHovered) {
+    if (
+      !dialogOpen ||
+      !selectedProject ||
+      selectedProject.images.length <= 1 ||
+      isModalMediaHovered
+    ) {
       return;
     }
     const total = selectedProject.images.length;
     const timer = window.setTimeout(() => {
-      setActiveImageIndex((prev) => (prev + 1) % total);
+      const nextIdx = (activeImageIndex + 1) % total;
+      selectSlide(nextIdx);
     }, 3500);
     return () => window.clearTimeout(timer);
-  }, [selectedProject, activeImageIndex, isModalMediaHovered]);
+  }, [dialogOpen, selectedProject, activeImageIndex, isModalMediaHovered]);
 
   useEffect(() => {
-    if (!selectedProject || selectedProject.images.length <= 1) return;
+    if (!dialogOpen || !selectedProject || selectedProject.images.length <= 1) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "ArrowLeft") {
-        setActiveImageIndex(
-          (prev) =>
-            (prev - 1 + selectedProject.images.length) %
-            selectedProject.images.length
-        );
+        const nextIdx =
+          (activeImageIndex - 1 + selectedProject.images.length) %
+          selectedProject.images.length;
+        selectSlide(nextIdx);
       } else if (e.key === "ArrowRight") {
-        setActiveImageIndex(
-          (prev) => (prev + 1) % selectedProject.images.length
-        );
+        const nextIdx = (activeImageIndex + 1) % selectedProject.images.length;
+        selectSlide(nextIdx);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedProject]);
+  }, [dialogOpen, selectedProject, activeImageIndex]);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -535,27 +652,50 @@ export function ProjectsSection({ items }: { items: ProjectItem[] }) {
       </div>
 
       <Dialog
-        open={selectedProject !== null}
+        open={dialogOpen}
         onOpenChange={(open) => {
-          if (!open) setSelectedProject(null);
+          if (!open) closeModal();
         }}
       >
         <DialogContent
           showCloseButton={false}
-          className="bg-[#08070C] border border-white/10 text-white rounded-3xl sm:!max-w-[960px] !w-[92vw] !p-0 overflow-hidden shadow-[0_30px_90px_rgba(0,0,0,0.75)] ring-0"
+          className="bg-transparent border-0 text-white rounded-3xl sm:!max-w-[960px] !w-[92vw] !p-0 overflow-visible shadow-none ring-0 data-open:!animate-none data-closed:!animate-none"
         >
-          {selectedProject && (() => {
-            const galleryImages =
-              selectedProject.images.length > 0
-                ? selectedProject.images
-                : [selectedProject.img];
-            const safeIdx = activeImageIndex % galleryImages.length;
+          <AnimatePresence
+            onExitComplete={() => {
+              setDialogOpen(false);
+              setSelectedProject(null);
+            }}
+          >
+            {isVisible && selectedProject && (() => {
+              const galleryImages =
+                selectedProject.images.length > 0
+                  ? selectedProject.images
+                  : [selectedProject.img];
+              const safeIdx = activeImageIndex % galleryImages.length;
+              const currentSrc = galleryImages[safeIdx];
+              const isLandscape = landscapeMap[currentSrc] ?? true;
 
-            return (
-              <div className="grid grid-cols-1 md:grid-cols-12 h-[88vh] md:h-[580px] max-h-[88vh]">
-                {/* Left Group: Infinite Auto-Swipe Image Slider */}
-                <div
-                  onMouseEnter={() => setIsModalMediaHovered(true)}
+              return (
+                <motion.div
+                  key={selectedProject.title}
+                  initial={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, scale: 0.94, y: 12 }
+                  }
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, scale: 0.96, y: 8 }
+                  }
+                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                  className="grid grid-cols-1 md:grid-cols-12 h-[88vh] md:h-[580px] max-h-[88vh] bg-[#08070C] border border-white/10 rounded-3xl overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.65)]"
+                >
+                  {/* Left Group: Single Active Image Slider */}
+                  <div
+                    onMouseEnter={() => setIsModalMediaHovered(true)}
                   onMouseLeave={() => setIsModalMediaHovered(false)}
                   onPointerDown={(e) => {
                     swipeStartX.current = e.clientX;
@@ -573,39 +713,28 @@ export function ProjectsSection({ items }: { items: ProjectItem[] }) {
                   }}
                   className="md:col-span-6 relative bg-[#040306] border-b md:border-b-0 md:border-r border-white/[0.08] h-[250px] md:h-full overflow-hidden touch-pan-y select-none"
                 >
-                  <div
-                    className="flex w-full h-full transition-transform duration-500 ease-out"
-                    style={{ transform: `translateX(-${safeIdx * 100}%)` }}
-                  >
-                    {galleryImages.map((src, i) => {
-                      const isLandscape = landscapeMap[src] ?? true;
-                      return (
-                        <div
-                          key={`${src}-${i}`}
-                          className="relative w-full h-full shrink-0 flex items-center justify-center overflow-hidden"
-                        >
-                          <FadeImage
-                            src={src}
-                            alt={`${selectedProject.title} preview ${i + 1}`}
-                            skeletonClassName="bg-white/[0.06]"
-                            draggable={false}
-                            onDimensions={(naturalWidth, naturalHeight) => {
-                              const nextLandscape = naturalWidth > naturalHeight;
-                              setLandscapeMap((prev) =>
-                                prev[src] === nextLandscape
-                                  ? prev
-                                  : { ...prev, [src]: nextLandscape }
-                              );
-                            }}
-                            className={
-                              isLandscape
-                                ? "w-full h-auto max-h-full object-contain pointer-events-none"
-                                : "w-full h-full object-cover pointer-events-none"
-                            }
-                          />
-                        </div>
-                      );
-                    })}
+                  <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
+                    <FadeImage
+                      key={currentSrc}
+                      src={currentSrc}
+                      alt={`${selectedProject.title} preview ${safeIdx + 1}`}
+                      skeletonClassName="bg-white/[0.06]"
+                      draggable={false}
+                      priority={safeIdx === 0}
+                      onDimensions={(naturalWidth, naturalHeight) => {
+                        const nextLandscape = naturalWidth > naturalHeight;
+                        setLandscapeMap((prev) =>
+                          prev[currentSrc] === nextLandscape
+                            ? prev
+                            : { ...prev, [currentSrc]: nextLandscape }
+                        );
+                      }}
+                      className={
+                        isLandscape
+                          ? "w-full h-auto max-h-full object-contain pointer-events-none"
+                          : "w-full h-full object-cover pointer-events-none"
+                      }
+                    />
                   </div>
 
                   <button
@@ -613,9 +742,9 @@ export function ProjectsSection({ items }: { items: ProjectItem[] }) {
                     onClick={() => handleSlide(-1)}
                     disabled={galleryImages.length <= 1}
                     aria-label="Previous image"
-                    className={`absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/55 border border-white/15 text-white flex items-center justify-center backdrop-blur-sm transition-all duration-200 ${
+                    className={`absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/70 border border-white/15 text-white flex items-center justify-center transition-all duration-200 ${
                       galleryImages.length > 1
-                        ? "hover:bg-black/80 hover:scale-105 cursor-pointer"
+                        ? "hover:bg-black/85 hover:scale-105 cursor-pointer"
                         : "opacity-35 cursor-not-allowed"
                     }`}
                   >
@@ -626,23 +755,23 @@ export function ProjectsSection({ items }: { items: ProjectItem[] }) {
                     onClick={() => handleSlide(1)}
                     disabled={galleryImages.length <= 1}
                     aria-label="Next image"
-                    className={`absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/55 border border-white/15 text-white flex items-center justify-center backdrop-blur-sm transition-all duration-200 ${
+                    className={`absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/70 border border-white/15 text-white flex items-center justify-center transition-all duration-200 ${
                       galleryImages.length > 1
-                        ? "hover:bg-black/80 hover:scale-105 cursor-pointer"
+                        ? "hover:bg-black/85 hover:scale-105 cursor-pointer"
                         : "opacity-35 cursor-not-allowed"
                     }`}
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
 
-                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/60 border border-white/10 backdrop-blur-sm">
+                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/70 border border-white/10">
                     {galleryImages.length > 1 && (
                       <div className="flex items-center gap-1.5">
                         {galleryImages.map((_, dotIdx) => (
                           <button
                             key={dotIdx}
                             type="button"
-                            onClick={() => setActiveImageIndex(dotIdx)}
+                            onClick={() => selectSlide(dotIdx)}
                             aria-label={`Slide ${dotIdx + 1}`}
                             className={`h-1.5 rounded-full transition-all duration-200 ${
                               dotIdx === safeIdx
@@ -657,35 +786,36 @@ export function ProjectsSection({ items }: { items: ProjectItem[] }) {
                       {safeIdx + 1} / {galleryImages.length}
                     </span>
                   </div>
-                </div>
+                  </div>
 
-                {/* Right Group: Fixed-Size Info, Scrollable Tabs, & Interactive Actions */}
-                <div className="md:col-span-6 bg-[#0C0B10] p-6 sm:p-8 flex flex-col h-full min-h-0 overflow-hidden relative">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedProject(null)}
-                    aria-label="Close modal"
-                    className="absolute top-5 right-5 z-10 w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-zinc-300 hover:text-white flex items-center justify-center transition-all duration-200 hover:rotate-90"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                  {/* Right Group: Info, Scrollable Tabs, & Interactive Actions */}
+                  <div className="md:col-span-6 bg-[#0C0B10] p-6 sm:p-8 flex flex-col h-full min-h-0 overflow-hidden relative">
+                    <button
+                      type="button"
+                      onClick={closeModal}
+                      aria-label="Close modal"
+                      className="absolute top-5 right-5 z-10 w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-zinc-300 hover:text-white flex items-center justify-center transition-all duration-200 hover:rotate-90"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
 
-                  <DialogHeader className="pr-10 shrink-0">
-                    <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-2">
-                      <span>{selectedProject.period}</span>
-                      <span className="text-zinc-600">·</span>
-                      <span className="text-[#52A8FF]">{selectedProject.role}</span>
-                    </div>
-                    <DialogTitle className="font-display font-bold text-[22px] sm:text-[26px] leading-snug text-white text-left">
-                      {selectedProject.title}
-                    </DialogTitle>
-                    <DialogDescription className="sr-only">
-                      {selectedProject.desc[lang]}
-                    </DialogDescription>
-                  </DialogHeader>
+                    <DialogHeader className="pr-10 shrink-0">
+                      <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-2">
+                        <span>{selectedProject.period}</span>
+                        <span className="text-zinc-600">·</span>
+                        <span className="text-[#52A8FF]">{selectedProject.role}</span>
+                      </div>
+                      <DialogTitle className="font-display font-bold text-[22px] sm:text-[26px] leading-snug text-white text-left">
+                        {selectedProject.title}
+                      </DialogTitle>
+                      <DialogDescription className="sr-only">
+                        {selectedProject.desc[lang]}
+                      </DialogDescription>
+                    </DialogHeader>
 
-                  <Tabs defaultValue="background" className="mt-5 flex-1 min-h-0 flex flex-col">
-                    <TabsList className="bg-[#040306] border border-white/[0.08] p-1 rounded-full shrink-0 self-start">
+                    <Tabs defaultValue="background" className="mt-5 flex-1 min-h-0 flex flex-col">
+                      <div className="shrink-0 self-start">
+                        <TabsList className="bg-[#040306] border border-white/[0.08] p-1 rounded-full">
                       <TabsTrigger
                         value="background"
                         className="rounded-full px-4 py-1.5 text-[13px] text-zinc-400 hover:text-white data-[state=active]:bg-white data-[state=active]:text-[#0A0A0A] transition-colors"
@@ -697,10 +827,11 @@ export function ProjectsSection({ items }: { items: ProjectItem[] }) {
                         className="rounded-full px-4 py-1.5 text-[13px] text-zinc-400 hover:text-white data-[state=active]:bg-white data-[state=active]:text-[#0A0A0A] transition-colors"
                       >
                         {t("proj.tabTech")}
-                      </TabsTrigger>
-                    </TabsList>
+                        </TabsTrigger>
+                      </TabsList>
+                      </div>
 
-                    <div className="mt-4 flex-1 min-h-0 overflow-y-auto pr-2">
+                      <div className="mt-4 flex-1 min-h-0 overflow-y-auto pr-2">
                       <TabsContent value="background" className="mt-0 space-y-4">
                         <p className="text-[14px] sm:text-[15px] text-zinc-300 leading-relaxed">
                           {selectedProject.desc[lang]}
@@ -735,11 +866,11 @@ export function ProjectsSection({ items }: { items: ProjectItem[] }) {
                           ))}
                         </div>
                       </TabsContent>
-                    </div>
-                  </Tabs>
+                      </div>
+                    </Tabs>
 
-                  {(selectedProject.repoUrl || selectedProject.liveUrl) && (
-                    <div className="mt-5 pt-4 border-t border-white/[0.08] flex flex-wrap items-center gap-3 shrink-0">
+                    {(selectedProject.repoUrl || selectedProject.liveUrl) && (
+                      <div className="mt-5 pt-4 border-t border-white/[0.08] flex flex-wrap items-center gap-3 shrink-0">
                       {selectedProject.repoUrl && (
                         <a
                           href={selectedProject.repoUrl}
@@ -765,12 +896,13 @@ export function ProjectsSection({ items }: { items: ProjectItem[] }) {
                           <span>{t("proj.live")}</span>
                         </a>
                       )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })()}
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              );
+            })()}
+          </AnimatePresence>
         </DialogContent>
       </Dialog>
     </section>
