@@ -1,10 +1,16 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { motion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useLanguage } from "@/context/language-context";
 import { scrollToSection } from "@/lib/utils";
+import {
+  CornerFillOverlay,
+  DartingArrow,
+  HoverMotionScope,
+} from "./MotionButtons";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -120,23 +126,49 @@ export function AboutSection() {
             <p className="about-para">{t("about.p1")}</p>
             <p className="about-para">{t("about.p2")}</p>
 
-            <div className="pt-4 flex flex-wrap items-center gap-3.5">
-              <a
-                href="#work"
-                onClick={(e) => scrollToSection("work", e)}
-                className="about-cta inline-flex items-center gap-2 bg-white hover:bg-zinc-200 text-[#0A0A0A] text-[14px] font-semibold px-7 py-3.5 rounded-full transition-colors"
-              >
-                <span>{t("about.cta1")}</span>
-                <span>&rarr;</span>
-              </a>
-              <a
-                href="#contact"
-                onClick={(e) => scrollToSection("contact", e)}
-                className="about-cta inline-flex items-center gap-2 bg-transparent hover:bg-white/10 text-white text-[14px] font-medium px-7 py-3.5 rounded-full border border-white/15 transition-colors"
-              >
-                {t("about.cta2")}
-              </a>
-            </div>
+            <HoverMotionScope>
+              <div className="pt-4 flex flex-wrap items-center gap-3.5">
+                <motion.a
+                  href="#work"
+                  onClick={(e) => scrollToSection("work", e)}
+                  initial="rest"
+                  whileHover="hover"
+                  whileTap="tap"
+                  variants={{
+                    rest: { scale: 1 },
+                    hover: { y: -2, scale: 1.02 },
+                    tap: { y: 0, scale: 0.98 },
+                  }}
+                  transition={{ type: "spring", stiffness: 420, damping: 24 }}
+                  className="about-cta group relative overflow-hidden inline-flex items-center bg-white text-[#0A0A0A] text-[14px] font-semibold px-7 py-3.5 rounded-full"
+                >
+                  <CornerFillOverlay colorClass="bg-[#52A8FF]" />
+                  <span className="relative z-10 inline-flex items-center gap-2">
+                    <span>{t("about.cta1")}</span>
+                    <DartingArrow className="w-4 h-4">&rarr;</DartingArrow>
+                  </span>
+                </motion.a>
+                <motion.a
+                  href="#contact"
+                  onClick={(e) => scrollToSection("contact", e)}
+                  initial="rest"
+                  whileHover="hover"
+                  whileTap="tap"
+                  variants={{
+                    rest: { scale: 1 },
+                    hover: { y: -2, scale: 1.02 },
+                    tap: { y: 0, scale: 0.98 },
+                  }}
+                  transition={{ type: "spring", stiffness: 420, damping: 24 }}
+                  className="about-cta group relative overflow-hidden inline-flex items-center bg-transparent text-white text-[14px] font-medium px-7 py-3.5 rounded-full border border-white/20"
+                >
+                  <CornerFillOverlay colorClass="bg-white" />
+                  <span className="relative z-10 group-hover:text-[#0A0A0A] transition-colors duration-300">
+                    {t("about.cta2")}
+                  </span>
+                </motion.a>
+              </div>
+            </HoverMotionScope>
           </div>
 
           <div className="lg:col-span-6">
