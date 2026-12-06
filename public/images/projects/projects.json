@@ -2,29 +2,29 @@
   {
     "slug": "pantera",
     "title": "PANTERA – Archive & Payment Term Monitoring",
-    "period": "Oct 2026 — Dec 2026",
-    "role": "Full Stack Developer",
+    "period": "Oct 2026 — Present",
+    "role": "Backend Developer & Integrator",
     "images": [
-      "/images/projects/PANTERA_logo.png",
+      "/images/projects/PANTERA_blue.png",
       "/images/projects/PANTERA_web1.webp",
       "/images/projects/PANTERA_web2.webp"
     ],
     "repoUrl": "https://github.com/Dapbyte/PANTERA",
     "liveUrl": "https://pantera-delta.vercel.app",
     "desc": {
-      "en": "Centralized archive management and early warning system proposed for PT Djasipa Mitra Perkasa to monitor project payment terms, SP2D tracking, and mitigate delivery risks.",
-      "id": "Sistem manajemen arsip terpusat dan early warning untuk PT Djasipa Mitra Perkasa guna memantau termin pembayaran proyek, pelacakan SP2D, dan mitigasi risiko."
+      "en": "Deployed prototype of a centralized archive management and early warning system for project payment terms and risks, built for PT Djasipa Mitra Perkasa by a 5-student team in a Requirements Analysis course.",
+      "id": "Prototipe sistem manajemen arsip terpusat dan early warning untuk termin pembayaran serta risiko proyek, dibangun untuk PT Djasipa Mitra Perkasa oleh tim 5 mahasiswa pada mata kuliah Analisis Kebutuhan."
     },
     "highlights": {
       "en": [
-        "Built frontend interfaces and backend REST APIs with React, TypeScript, Laravel, and MySQL.",
-        "Implemented RBAC for Director, Finance, and Field Admin plus material request & approval workflows.",
-        "Developed S-Curve progress tracking, SP2D verification, Excel exports, and Docker Compose setup."
+        "Built the Laravel 13 backend with authentication, 3-role RBAC (Director, Finance, Field Admin), project & budget (RAB) management, and hybrid physical-digital archiving.",
+        "Defined database migrations and API contracts, and reviewed and merged teammates' pull requests.",
+        "Built React/TypeScript interfaces for director and finance workflows, wrote backend feature and frontend component tests (Vitest), and deployed with Docker Compose, Render, Vercel, and TiDB."
       ],
       "id": [
-        "Membangun antarmuka React TypeScript dan REST API Laravel serta MySQL.",
-        "Menerapkan RBAC untuk Director, Finance, dan Field Admin beserta alur persetujuan material.",
-        "Menyediakan tracking S-Curve, verifikasi SP2D, ekspor Excel, dan konfigurasi Docker Compose."
+        "Membangun backend Laravel 13 mencakup autentikasi, RBAC 3 peran (Director, Finance, Field Admin), manajemen proyek & RAB, serta pengarsipan hybrid fisik-digital.",
+        "Menyusun migrasi basis data serta kontrak API, sekaligus meninjau dan menggabungkan pull request rekan tim.",
+        "Membangun antarmuka React/TypeScript untuk alur direktur dan keuangan, menulis pengujian fitur backend dan komponen frontend (Vitest), serta deploy dengan Docker Compose, Render, Vercel, dan TiDB."
       ]
     },
     "techStack": [
@@ -44,9 +44,14 @@
         "role": "REST API & RBAC"
       },
       {
-        "id": "mysql",
-        "name": "MySQL",
+        "id": "tidb",
+        "name": "MySQL & TiDB",
         "role": "Relational DB"
+      },
+      {
+        "id": "vitest",
+        "name": "Vitest",
+        "role": "Component & Feature Tests"
       },
       {
         "id": "docker",
@@ -108,7 +113,7 @@
   {
     "slug": "inception-timekeeper",
     "title": "INCEPTION Timekeeper – Real-Time Event Control",
-    "period": "Aug 2026 — Nov 2026",
+    "period": "Aug 2026 — Oct 2026",
     "role": "Full Stack Developer",
     "images": [
       "/images/projects/inception_logo.webp",
@@ -116,19 +121,19 @@
     ],
     "liveUrl": "https://inception-timekeeper.web.app/",
     "desc": {
-      "en": "Synchronized web-and-spreadsheet timekeeping platform built to eliminate manual timestamp bottlenecks across five concurrent event rooms during INCEPTION 2026.",
-      "id": "Sistem pencatatan waktu real-time berbasis web dan Google Sheets untuk menghilangkan hambatan input manual di lima ruang acara paralel selama INCEPTION 2026."
+      "en": "Real-time timekeeping system for INCEPTION 2026 (HIMATIFA UPN \"Veteran\" Jawa Timur), built on my own initiative to eliminate manual timestamp entry across one main room and four Zoom breakout rooms.",
+      "id": "Sistem pencatatan waktu real-time untuk INCEPTION 2026 (HIMATIFA UPN \"Veteran\" Jawa Timur) yang dibangun atas inisiatif sendiri untuk menggantikan input timestamp manual di satu ruang utama dan empat breakout room Zoom."
     },
     "highlights": {
       "en": [
-        "Built real-time monitoring and remote-control dashboard using Firebase Realtime Database.",
-        "Automated START, STOP, STOP ALL controls and agenda transitions via Google Apps Script.",
-        "Deployed for Technical Meeting (20 agendas) and Final Day (50 agendas + 4 breakout rooms) with LockService concurrency safety."
+        "Identified a manual timestamping bottleneck as Deputy Chairperson and built a real-time system with HTML, JavaScript, Firebase, and Google Apps Script across 5 Zoom rooms.",
+        "Automated session starts, timestamp logging, and agenda transitions from Google Sheets, with a live dashboard, token-based API authentication, and LockService concurrency control.",
+        "Ran live at the Technical Meeting and Final Day, covering 20 and 50 main agenda items respectively, plus four breakout rooms."
       ],
       "id": [
-        "Membangun dashboard monitoring dan remote-control real-time dengan Firebase Realtime Database.",
-        "Mengotomatiskan kontrol START, STOP, STOP ALL, dan transisi agenda via Google Apps Script.",
-        "Digunakan saat Technical Meeting (20 agenda) dan Final Day (50 agenda + 4 breakout room) dengan LockService."
+        "Mengidentifikasi hambatan pencatatan waktu manual saat menjabat Wakil Ketua Pelaksana dan membangun sistem real-time dengan HTML, JavaScript, Firebase, serta Google Apps Script untuk 5 ruang Zoom.",
+        "Mengotomatiskan mulai sesi, pencatatan timestamp, dan transisi agenda dari Google Sheets dengan dashboard live, autentikasi API berbasis token, dan kontrol konkurensi LockService.",
+        "Berjalan langsung pada Technical Meeting (20 agenda utama) dan Final Day (50 agenda utama) ditambah empat breakout room."
       ]
     },
     "techStack": [
@@ -159,33 +164,38 @@
     "slug": "skyway-drone",
     "title": "SkyWay's Drone – Autonomous KRTI VTOL Vision",
     "period": "May 2026 — Aug 2026",
-    "role": "Machine Learning Engineer",
+    "role": "Drone Software & Computer Vision Developer",
     "images": [
       "/images/projects/skyway_3.webp",
       "/images/projects/skyway_2.webp",
       "/images/projects/skyway_4.webp"
     ],
     "desc": {
-      "en": "Autonomous obstacle gate detection and GPS-denied flight control system for Veteran Robotics Dirgasena team competing in KRTI VTOL.",
-      "id": "Sistem deteksi gerbang rintangan otonom dan kontrol terbang tanpa GPS untuk tim Veteran Robotics Dirgasena pada kompetisi KRTI divisi VTOL."
+      "en": "Autonomous flight control and computer vision system for the Dirgasena team competing in the KRTI (Indonesian Flying Robot Contest) VTOL category.",
+      "id": "Sistem kontrol terbang otonom dan computer vision untuk tim Dirgasena pada kompetisi KRTI (Kontes Robot Terbang Indonesia) divisi VTOL."
     },
     "highlights": {
       "en": [
-        "Trained and integrated YOLO26 orange gate detection with onboard camera on NVIDIA Jetson Nano.",
-        "Engineered a 20 Hz closed-loop P-velocity controller in C++17 for station-keeping and visual centering.",
-        "Implemented autonomous arming, takeoff, visual hovering, and timeout fail-safe landing."
+        "Built a closed-loop P-velocity controller in C++17 (ROS 2) for GPS-denied station-keeping and visual target centering, validated in Gazebo on Ubuntu 22.04.",
+        "Developed auto-arm, takeoff, visual hover, and landing routines designed for a 20 Hz control loop, with telemetry validation and timeout-based fail-safes.",
+        "Implemented ArUco checkpoint detection with OpenCV for KRTI VTOL 2026 and contributed to YOLO26 gate detection through dataset annotation and model training."
       ],
       "id": [
-        "Melatih dan mengintegrasikan deteksi gerbang oranye YOLO26 pada kamera onboard NVIDIA Jetson Nano.",
-        "Merancang kontroler P-velocity closed-loop 20 Hz dalam C++17 untuk station-keeping dan centering.",
-        "Menerapkan auto-arming, takeoff, visual hovering, dan fail-safe landing saat sinyal hilang."
+        "Membangun kontroler P-velocity closed-loop dalam C++17 (ROS 2) untuk station-keeping tanpa GPS dan centering target visual, divalidasi di Gazebo pada Ubuntu 22.04.",
+        "Mengembangkan rutinitas auto-arm, takeoff, visual hover, dan landing untuk loop kontrol 20 Hz lengkap dengan validasi telemetri dan fail-safe berbasis timeout.",
+        "Menerapkan deteksi checkpoint ArUco dengan OpenCV untuk KRTI VTOL 2026 serta berkontribusi pada anotasi dataset dan pelatihan model YOLO26."
       ]
     },
     "techStack": [
       {
-        "id": "python",
-        "name": "Python & YOLO26",
-        "role": "Gate Detection"
+        "id": "ros2",
+        "name": "ROS 2",
+        "role": "Flight Control Middleware"
+      },
+      {
+        "id": "gazebo",
+        "name": "Gazebo (Ubuntu 22.04)",
+        "role": "Simulation & Validation"
       },
       {
         "id": "cpp",
@@ -194,13 +204,13 @@
       },
       {
         "id": "opencv",
-        "name": "OpenCV",
-        "role": "Frame Pipeline"
+        "name": "OpenCV & ArUco",
+        "role": "Checkpoint Detection"
       },
       {
-        "id": "jetson",
-        "name": "NVIDIA Jetson Nano",
-        "role": "Edge Inference"
+        "id": "python",
+        "name": "Python & YOLO26",
+        "role": "Gate Detection"
       }
     ],
     "enabled": true
@@ -220,14 +230,14 @@
     },
     "highlights": {
       "en": [
-        "Converted robot video footage into annotated image datasets via VLC and Roboflow.",
-        "Trained and evaluated YOLOv8s and YOLOv8x models using Ultralytics.",
-        "Achieved peak validation mAP@50 of 97.20% and mAP@50-95 of 87.58% with YOLOv8s."
+        "Built and annotated a 5,549-image dataset (after augmentation) in Roboflow to detect SAR victim mannequins in four conditions (prone, standing, alive, and deceased).",
+        "Trained YOLOv8s and YOLOv8x with Ultralytics for the KRSRI competition.",
+        "YOLOv8s reached 96.95% mAP@50 and 87.58% mAP@50-95 on the validation set."
       ],
       "id": [
-        "Mengolah rekaman video robot menjadi dataset beranotasi menggunakan VLC dan Roboflow.",
-        "Melatih serta mengevaluasi model deteksi objek YOLOv8s dan YOLOv8x dengan Ultralytics.",
-        "Mencapai puncak validasi mAP@50 sebesar 97.20% dan mAP@50-95 sebesar 87.58% pada YOLOv8s."
+        "Membangun dan menganotasi dataset 5.549 gambar (setelah augmentasi) di Roboflow untuk mendeteksi manekin korban SAR dalam empat kondisi (telungkup, berdiri, hidup, dan meninggal).",
+        "Melatih model YOLOv8s dan YOLOv8x menggunakan Ultralytics untuk kompetisi KRSRI.",
+        "YOLOv8s mencapai 96,95% mAP@50 dan 87,58% mAP@50-95 pada validation set."
       ]
     },
     "techStack": [
