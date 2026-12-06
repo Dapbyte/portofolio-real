@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { motion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUpRight } from "lucide-react";
@@ -8,6 +9,11 @@ import { toast } from "sonner";
 import { useLanguage } from "@/context/language-context";
 import { CONTACT_INFO } from "@/data/portfolio";
 import { scrollToSection } from "@/lib/utils";
+import {
+  CornerFillOverlay,
+  DartingArrow,
+  HoverMotionScope,
+} from "./MotionButtons";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -113,33 +119,67 @@ export function FooterSection() {
             {t("foot.sub")}
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              id="copy-email-btn"
-              onClick={() =>
-                copyText(
-                  CONTACT_INFO.email,
-                  `Email copied: ${CONTACT_INFO.email}`
-                )
-              }
-              className="inline-flex items-center gap-3.5 bg-white hover:bg-zinc-200 text-[#0A0A0A] text-[15px] font-semibold pl-7 pr-3 py-3 rounded-full transition-colors"
-            >
-              <span>{CONTACT_INFO.email}</span>
-              <span className="w-8 h-8 rounded-full bg-[#0A0A0A] text-white flex items-center justify-center">
-                <ArrowUpRight className="w-4 h-4" />
-              </span>
-            </button>
-            <button
-              type="button"
-              id="back-to-top-outro"
-              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-              className="inline-flex items-center gap-2 bg-transparent hover:bg-white/10 text-white text-[14px] font-medium px-7 py-3.5 rounded-full border border-white/15 transition-colors"
-            >
-              <span>{t("foot.top")}</span>
-              <span>&uarr;</span>
-            </button>
-          </div>
+          <HoverMotionScope>
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <motion.button
+                type="button"
+                id="copy-email-btn"
+                onClick={() =>
+                  copyText(
+                    CONTACT_INFO.email,
+                    `Email copied: ${CONTACT_INFO.email}`
+                  )
+                }
+                initial="rest"
+                whileHover="hover"
+                whileTap="tap"
+                variants={{
+                  rest: { scale: 1 },
+                  hover: { y: -2, scale: 1.02 },
+                  tap: { y: 0, scale: 0.98 },
+                }}
+                transition={{ type: "spring", stiffness: 420, damping: 24 }}
+                className="group relative overflow-hidden inline-flex items-center bg-white text-[#0A0A0A] text-[15px] font-semibold pl-7 pr-3 py-3 rounded-full"
+              >
+                <CornerFillOverlay colorClass="bg-[#52A8FF]" />
+                <span className="relative z-10 inline-flex items-center gap-3.5">
+                  <span>{CONTACT_INFO.email}</span>
+                  <span className="w-8 h-8 rounded-full bg-[#0A0A0A] text-white flex items-center justify-center">
+                    <DartingArrow className="w-4 h-4">
+                      <ArrowUpRight className="w-4 h-4" />
+                    </DartingArrow>
+                  </span>
+                </span>
+              </motion.button>
+              <motion.button
+                type="button"
+                id="back-to-top-outro"
+                onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                initial="rest"
+                whileHover="hover"
+                whileTap="tap"
+                variants={{
+                  rest: { scale: 1 },
+                  hover: { y: -2, scale: 1.02 },
+                  tap: { y: 0, scale: 0.98 },
+                }}
+                transition={{ type: "spring", stiffness: 420, damping: 24 }}
+                className="group relative overflow-hidden inline-flex items-center bg-transparent text-white text-[14px] font-medium px-7 py-3.5 rounded-full border border-white/20"
+              >
+                <CornerFillOverlay colorClass="bg-white" />
+                <span className="relative z-10 inline-flex items-center gap-2 group-hover:text-[#0A0A0A] transition-colors duration-300">
+                  <span>{t("foot.top")}</span>
+                  <motion.span
+                    variants={{ rest: { y: 0 }, hover: { y: -3 } }}
+                    transition={{ type: "spring", stiffness: 420, damping: 22 }}
+                    className="inline-block"
+                  >
+                    &uarr;
+                  </motion.span>
+                </span>
+              </motion.button>
+            </div>
+          </HoverMotionScope>
         </div>
 
         <div className="footer-links-grid mt-16 pt-12 border-t border-white/[0.08] grid grid-cols-2 sm:grid-cols-3 gap-10 text-[14px]">
@@ -209,21 +249,41 @@ export function FooterSection() {
             <p className="font-mono text-[10px] tracking-[0.16em] uppercase text-zinc-500 mb-4">
               SOCIAL
             </p>
-            <ul className="space-y-2.5 text-zinc-300">
-              {SOCIAL_LINKS.map((s) => (
-                <li key={s.name}>
-                  <a
-                    href={s.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 hover:text-white transition-colors"
-                  >
-                    <span>{s.name}</span>
-                    <ArrowUpRight className="w-3.5 h-3.5 opacity-60" />
-                  </a>
-                </li>
-              ))}
-            </ul>
+            <HoverMotionScope>
+              <ul className="space-y-2.5 text-zinc-300">
+                {SOCIAL_LINKS.map((s) => (
+                  <li key={s.name}>
+                    <motion.a
+                      href={s.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      initial="rest"
+                      whileHover="hover"
+                      whileTap="tap"
+                      variants={{
+                        rest: { x: 0 },
+                        hover: { x: 2 },
+                        tap: { scale: 0.98 },
+                      }}
+                      transition={{ type: "spring", stiffness: 420, damping: 24 }}
+                      className="inline-flex items-center gap-1 hover:text-white transition-colors"
+                    >
+                      <span>{s.name}</span>
+                      <motion.span
+                        variants={{
+                          rest: { rotate: 0, opacity: 0.6 },
+                          hover: { rotate: 90, opacity: 1 },
+                        }}
+                        transition={{ type: "spring", stiffness: 380, damping: 22 }}
+                        className="inline-flex items-center justify-center"
+                      >
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </motion.span>
+                    </motion.a>
+                  </li>
+                ))}
+              </ul>
+            </HoverMotionScope>
           </div>
 
           <div className="footer-col col-span-2 sm:col-span-1">
