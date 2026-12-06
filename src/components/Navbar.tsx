@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { ArrowUpRight, Globe } from "lucide-react";
 import { MDA_SVG_PATH } from "./IntroSplash";
 import { useLanguage } from "@/context/language-context";
+import { scrollToSection } from "@/lib/utils";
 import type { I18nKey } from "@/data/portfolio";
 
 interface NavbarProps {
@@ -113,6 +114,7 @@ export function Navbar({ activeSection, introDone }: NavbarProps) {
           id="brand-logo"
           ref={brandRef}
           title="Back to top"
+          onClick={(e) => scrollToSection("hero", e)}
           className="justify-self-start pointer-events-auto h-10 px-3.5 rounded-full bg-[#0A0A0A] border border-white/15 flex items-center justify-center shadow-lg hover:scale-105 transition-transform shrink-0"
         >
           <svg
@@ -140,6 +142,7 @@ export function Navbar({ activeSection, introDone }: NavbarProps) {
                 }}
                 href={`#${item.id}`}
                 data-section={item.id}
+                onClick={(e) => scrollToSection(item.id, e)}
                 className={`nav-link px-4 py-1.5 text-[13px] font-medium whitespace-nowrap ${
                   isActive
                     ? "text-[#0A0A0A]"
@@ -186,6 +189,7 @@ export function Navbar({ activeSection, introDone }: NavbarProps) {
 
           <a
             href="#contact"
+            onClick={(e) => scrollToSection("contact", e)}
             className="flex items-center gap-1.5 whitespace-nowrap bg-[#18181B]/95 hover:bg-black text-white text-[12px] sm:text-[13px] font-medium px-4 py-2 rounded-full border border-white/10 shadow-lg transition-colors"
           >
             <span>{t("nav.contact")}</span>
