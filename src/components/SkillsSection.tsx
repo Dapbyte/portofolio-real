@@ -132,26 +132,11 @@ export function SkillsSection() {
     const rings = Array.from(
       section.querySelectorAll<SVGCircleElement>(".ring-progress")
     );
-    const pctNums = Array.from(
-      section.querySelectorAll<HTMLElement>(".skill-pct-num")
-    );
 
     const ctx = gsap.context(() => {
       const animateRings = () => {
         rings.forEach((ring) => {
-          ring.style.strokeDashoffset = ring.dataset.target || "0";
-        });
-        pctNums.forEach((pctEl) => {
-          const targetVal = Number(pctEl.dataset.targetPct) || 0;
-          const counter = { val: 0 };
-          gsap.to(counter, {
-            val: targetVal,
-            duration: 1.15,
-            ease: "power3.out",
-            onUpdate: () => {
-              pctEl.textContent = `${Math.round(counter.val)}%`;
-            },
-          });
+          ring.style.strokeDashoffset = "0";
         });
       };
 
@@ -257,7 +242,6 @@ export function SkillsSection() {
                     strokeLinecap="round"
                     strokeDasharray={circ}
                     strokeDashoffset={circ}
-                    data-target={circ * (1 - s.pct / 100)}
                   />
                 </svg>
                 <div className="absolute inset-0 flex items-center justify-center">
@@ -268,13 +252,6 @@ export function SkillsSection() {
                 {s.name}
               </h3>
               <p className="mt-1 text-[13px] text-zinc-400">{s.sub}</p>
-              <span
-                className="skill-pct-num mt-4 inline-block px-3 py-1 rounded-full text-[12px] font-mono font-medium tabular-nums"
-                data-target-pct={s.pct}
-                style={{ background: s.pillBg, color: s.pillText }}
-              >
-                {s.pct}%
-              </span>
             </div>
           ))}
         </div>
