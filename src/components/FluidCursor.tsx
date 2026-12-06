@@ -267,11 +267,20 @@ export function FluidCursor({ activeThemeRef }: FluidCursorProps) {
       startLoop();
     };
 
+    const isSuppressedTarget = (target: EventTarget | null) => {
+      if (!(target instanceof Element)) return false;
+      return Boolean(
+        target.closest('#work, [data-slot="dialog-content"], [data-slot="dialog-overlay"]')
+      );
+    };
+
     const onPointerMove = (e: PointerEvent) => {
+      if (isSuppressedTarget(e.target)) return;
       queueDrop(e.clientX, e.clientY, 0.085, 0.017);
     };
 
     const onPointerDown = (e: PointerEvent) => {
+      if (isSuppressedTarget(e.target)) return;
       queueDrop(e.clientX, e.clientY, 0.28, 0.028);
     };
 
