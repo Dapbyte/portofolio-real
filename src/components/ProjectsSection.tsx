@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
@@ -225,43 +225,107 @@ function TechLogo({ id }: { id: string }) {
   }
 }
 
+function FadeImage({
+  src,
+  alt,
+  className,
+  skeletonClassName = "bg-zinc-200/85",
+  draggable,
+  onDimensions,
+}: {
+  src: string;
+  alt: string;
+  className: string;
+  skeletonClassName?: string;
+  draggable?: boolean;
+  onDimensions?: (w: number, h: number) => void;
+}) {
+  const [loaded, setLoaded] = useState(false);
+
+  const imgRef = useCallback(
+    (node: HTMLImageElement | null) => {
+      if (node && node.complete && node.naturalWidth > 0) {
+        setLoaded(true);
+        onDimensions?.(node.naturalWidth, node.naturalHeight);
+      }
+    },
+    [onDimensions]
+  );
+
+  return (
+    <>
+      {!loaded && (
+        <div
+          aria-hidden="true"
+          className={`absolute inset-0 animate-pulse ${skeletonClassName}`}
+        />
+      )}
+      <img
+        ref={imgRef}
+        src={src}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        draggable={draggable}
+        onLoad={(e) => {
+          setLoaded(true);
+          const { naturalWidth, naturalHeight } = e.currentTarget;
+          if (naturalWidth > 0 && naturalHeight > 0) {
+            onDimensions?.(naturalWidth, naturalHeight);
+          }
+        }}
+        onError={() => setLoaded(true)}
+        className={`${className} transition-opacity duration-300 ${
+          loaded ? "opacity-100" : "opacity-0"
+        }`}
+      />
+    </>
+  );
+}
+
 function ProjectCardMedia({
   images,
   title,
+  active,
 }: {
   images: string[];
   title: string;
+  active: boolean;
 }) {
   const [idx, setIdx] = useState(0);
-  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    if (images.length <= 1 || paused) return;
-    const timer = window.setInterval(() => {
+    if (!active || images.length <= 1) {
+      if (idx !== 0) {
+        const resetTimer = window.setTimeout(() => setIdx(0), 0);
+        return () => window.clearTimeout(resetTimer);
+      }
+      return;
+    }
+    const delay = idx === 0 ? 40 : 2400;
+    const timer = window.setTimeout(() => {
       setIdx((prev) => (prev + 1) % images.length);
-    }, 3800);
-    return () => window.clearInterval(timer);
-  }, [images.length, paused]);
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [active, idx, images.length]);
 
-  const safeIdx = images.length > 0 ? idx % images.length : 0;
+  const renderedImages = active ? images : images.slice(0, 1);
+  const safeIdx = active && renderedImages.length > 1 ? idx % renderedImages.length : 0;
 
   return (
-    <div
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      className="relative rounded-[18px] overflow-hidden aspect-[16/10] bg-zinc-200"
-    >
+    <div className="relative rounded-[18px] overflow-hidden aspect-[16/10] bg-zinc-200">
       <div
         className="flex w-full h-full transition-transform duration-700 ease-out"
         style={{ transform: `translateX(-${safeIdx * 100}%)` }}
       >
-        {images.map((src, i) => (
-          <img
-            key={`${src}-${i}`}
-            src={src}
-            alt={`${title} ${i + 1}`}
-            className="project-img w-full h-full shrink-0 object-cover"
-          />
+        {renderedImages.map((src, i) => (
+          <div key={`${src}-${i}`} className="relative w-full h-full shrink-0">
+            <FadeImage
+              src={src}
+              alt={`${title} ${i + 1}`}
+              className="project-img w-full h-full object-cover"
+            />
+          </div>
         ))}
       </div>
       {images.length > 1 && (
@@ -286,6 +350,7 @@ export function ProjectsSection({ items }: { items: ProjectItem[] }) {
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
     null
   );
+  const [activeCardTitle, setActiveCardTitle] = useState<string | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isModalMediaHovered, setIsModalMediaHovered] = useState(false);
   const [landscapeMap, setLandscapeMap] = useState<Record<string, boolean>>({});
@@ -308,11 +373,11 @@ export function ProjectsSection({ items }: { items: ProjectItem[] }) {
       return;
     }
     const total = selectedProject.images.length;
-    const timer = window.setInterval(() => {
+    const timer = window.setTimeout(() => {
       setActiveImageIndex((prev) => (prev + 1) % total);
     }, 3500);
-    return () => window.clearInterval(timer);
-  }, [selectedProject, isModalMediaHovered]);
+    return () => window.clearTimeout(timer);
+  }, [selectedProject, activeImageIndex, isModalMediaHovered]);
 
   useEffect(() => {
     if (!selectedProject || selectedProject.images.length <= 1) return;
@@ -344,9 +409,9 @@ export function ProjectsSection({ items }: { items: ProjectItem[] }) {
         duration: 1.25,
         ease: "power2.out",
         scrollTrigger: {
-          trigger: ".projects-heading",
-          start: "top 86%",
-          end: "bottom 14%",
+          trigger: section,
+          start: "top 85%",
+          end: "bottom top",
           toggleActions: "play reverse play reverse",
         },
       });
@@ -360,9 +425,9 @@ export function ProjectsSection({ items }: { items: ProjectItem[] }) {
         ease: "power2.out",
         clearProps: "transform",
         scrollTrigger: {
-          trigger: "#projects-grid",
-          start: "top 86%",
-          end: "bottom 14%",
+          trigger: section,
+          start: "top 85%",
+          end: "bottom top",
           toggleActions: "play reverse play reverse",
         },
       });
@@ -408,6 +473,14 @@ export function ProjectsSection({ items }: { items: ProjectItem[] }) {
             <article
               key={p.title}
               onClick={() => openProject(p)}
+              onMouseEnter={() => setActiveCardTitle(p.title)}
+              onMouseLeave={() =>
+                setActiveCardTitle((prev) => (prev === p.title ? null : prev))
+              }
+              onFocus={() => setActiveCardTitle(p.title)}
+              onBlur={() =>
+                setActiveCardTitle((prev) => (prev === p.title ? null : prev))
+              }
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
@@ -421,6 +494,7 @@ export function ProjectsSection({ items }: { items: ProjectItem[] }) {
               <ProjectCardMedia
                 images={p.images.length > 0 ? p.images : [p.img]}
                 title={p.title}
+                active={activeCardTitle === p.title}
               />
               <div className="mt-4 px-1">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
@@ -508,22 +582,20 @@ export function ProjectsSection({ items }: { items: ProjectItem[] }) {
                       return (
                         <div
                           key={`${src}-${i}`}
-                          className="w-full h-full shrink-0 flex items-center justify-center overflow-hidden"
+                          className="relative w-full h-full shrink-0 flex items-center justify-center overflow-hidden"
                         >
-                          <img
+                          <FadeImage
                             src={src}
                             alt={`${selectedProject.title} preview ${i + 1}`}
+                            skeletonClassName="bg-white/[0.06]"
                             draggable={false}
-                            onLoad={(e) => {
-                              const { naturalWidth, naturalHeight } = e.currentTarget;
-                              if (naturalWidth > 0 && naturalHeight > 0) {
-                                const nextLandscape = naturalWidth > naturalHeight;
-                                setLandscapeMap((prev) =>
-                                  prev[src] === nextLandscape
-                                    ? prev
-                                    : { ...prev, [src]: nextLandscape }
-                                );
-                              }
+                            onDimensions={(naturalWidth, naturalHeight) => {
+                              const nextLandscape = naturalWidth > naturalHeight;
+                              setLandscapeMap((prev) =>
+                                prev[src] === nextLandscape
+                                  ? prev
+                                  : { ...prev, [src]: nextLandscape }
+                              );
                             }}
                             className={
                               isLandscape
