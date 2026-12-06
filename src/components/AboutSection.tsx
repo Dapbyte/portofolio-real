@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useLanguage } from "@/context/language-context";
+import { scrollToSection } from "@/lib/utils";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -122,6 +123,7 @@ export function AboutSection() {
             <div className="pt-4 flex flex-wrap items-center gap-3.5">
               <a
                 href="#work"
+                onClick={(e) => scrollToSection("work", e)}
                 className="about-cta inline-flex items-center gap-2 bg-white hover:bg-zinc-200 text-[#0A0A0A] text-[14px] font-semibold px-7 py-3.5 rounded-full transition-colors"
               >
                 <span>{t("about.cta1")}</span>
@@ -129,6 +131,7 @@ export function AboutSection() {
               </a>
               <a
                 href="#contact"
+                onClick={(e) => scrollToSection("contact", e)}
                 className="about-cta inline-flex items-center gap-2 bg-transparent hover:bg-white/10 text-white text-[14px] font-medium px-7 py-3.5 rounded-full border border-white/15 transition-colors"
               >
                 {t("about.cta2")}
