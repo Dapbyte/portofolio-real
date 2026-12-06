@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { MotionConfig } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { LanguageProvider } from "@/context/language-context";
 import type { GalleryItem, ProjectItem } from "@/data/portfolio";
 import { IntroSplash } from "./IntroSplash";
-import { FluidCursor } from "./FluidCursor";
 import { Navbar } from "./Navbar";
 import { HeroSection } from "./HeroSection";
 import { AboutSection } from "./AboutSection";
@@ -19,7 +19,36 @@ import { FooterSection } from "./FooterSection";
 
 gsap.registerPlugin(ScrollTrigger);
 
+const FluidCursor = dynamic(
+  () => import("./FluidCursor").then((mod) => mod.FluidCursor),
+  { ssr: false }
+);
+
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
+const PageSections = memo(function PageSections({
+  introDone,
+  galleryItems,
+  projectItems,
+}: {
+  introDone: boolean;
+  galleryItems: GalleryItem[];
+  projectItems: ProjectItem[];
+}) {
+  return (
+    <>
+      <main>
+        <HeroSection introDone={introDone} />
+        <AboutSection />
+        <SkillsSection />
+        <ProjectsSection items={projectItems} />
+        <GallerySection items={galleryItems} />
+        <ExperienceSection />
+      </main>
+      <FooterSection />
+    </>
+  );
+});
 
 export function PortfolioClient({
   galleryItems,
@@ -29,6 +58,7 @@ export function PortfolioClient({
   projectItems: ProjectItem[];
 }) {
   const [introDone, setIntroDone] = useState(false);
+  const [cursorReady, setCursorReady] = useState(false);
   const [activeSection, setActiveSection] = useState("hero");
   const activeThemeRef = useRef<"light" | "dark">("light");
 
@@ -36,6 +66,26 @@ export function PortfolioClient({
     setIntroDone(true);
     requestAnimationFrame(() => ScrollTrigger.refresh());
   }, []);
+
+  useEffect(() => {
+    void import("./FluidCursor");
+  }, []);
+
+  useEffect(() => {
+    if (!introDone) return;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === "function") {
+      const id = win.requestIdleCallback(() => setCursorReady(true), {
+        timeout: 600,
+      });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(() => setCursorReady(true), 400);
+    return () => window.clearTimeout(id);
+  }, [introDone]);
 
   useEffect(() => {
     const homeTrack = document.getElementById("hero");
@@ -72,13 +122,23 @@ export function PortfolioClient({
       }
     };
 
-    window.addEventListener("scroll", updateSectionAndTheme, { passive: true });
-    window.addEventListener("resize", updateSectionAndTheme);
+    let rafId = 0;
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        updateSectionAndTheme();
+      });
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
     updateSectionAndTheme();
 
     return () => {
-      window.removeEventListener("scroll", updateSectionAndTheme);
-      window.removeEventListener("resize", updateSectionAndTheme);
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
     };
   }, []);
 
@@ -86,17 +146,13 @@ export function PortfolioClient({
     <MotionConfig reducedMotion="never">
       <LanguageProvider>
         {!introDone && <IntroSplash onComplete={handleIntroComplete} />}
-        <FluidCursor activeThemeRef={activeThemeRef} />
+        {cursorReady && <FluidCursor activeThemeRef={activeThemeRef} />}
         <Navbar activeSection={activeSection} introDone={introDone} />
-        <main>
-          <HeroSection introDone={introDone} />
-          <AboutSection />
-          <SkillsSection />
-          <ProjectsSection items={projectItems} />
-          <GallerySection items={galleryItems} />
-          <ExperienceSection />
-        </main>
-        <FooterSection />
+        <PageSections
+          introDone={introDone}
+          galleryItems={galleryItems}
+          projectItems={projectItems}
+        />
       </LanguageProvider>
     </MotionConfig>
   );
