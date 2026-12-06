@@ -7,6 +7,7 @@ import { ArrowUpRight } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/context/language-context";
 import { CONTACT_INFO } from "@/data/portfolio";
+import { scrollToSection } from "@/lib/utils";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -148,33 +149,54 @@ export function FooterSection() {
             </p>
             <ul className="space-y-2.5 text-zinc-300">
               <li>
-                <a href="#hero" className="hover:text-white transition-colors">
+                <a
+                  href="#hero"
+                  onClick={(e) => scrollToSection("hero", e)}
+                  className="hover:text-white transition-colors"
+                >
                   {t("nav.home")}
                 </a>
               </li>
               <li>
-                <a href="#about" className="hover:text-white transition-colors">
+                <a
+                  href="#about"
+                  onClick={(e) => scrollToSection("about", e)}
+                  className="hover:text-white transition-colors"
+                >
                   {t("nav.about")}
                 </a>
               </li>
               <li>
-                <a href="#skill" className="hover:text-white transition-colors">
+                <a
+                  href="#skill"
+                  onClick={(e) => scrollToSection("skill", e)}
+                  className="hover:text-white transition-colors"
+                >
                   {t("nav.skills")}
                 </a>
               </li>
               <li>
-                <a href="#work" className="hover:text-white transition-colors">
+                <a
+                  href="#work"
+                  onClick={(e) => scrollToSection("work", e)}
+                  className="hover:text-white transition-colors"
+                >
                   {t("nav.projects")}
                 </a>
               </li>
               <li>
-                <a href="#gallery" className="hover:text-white transition-colors">
+                <a
+                  href="#gallery"
+                  onClick={(e) => scrollToSection("gallery", e)}
+                  className="hover:text-white transition-colors"
+                >
                   {t("nav.gallery")}
                 </a>
               </li>
               <li>
                 <a
                   href="#experience"
+                  onClick={(e) => scrollToSection("experience", e)}
                   className="hover:text-white transition-colors"
                 >
                   {t("nav.experience")}
