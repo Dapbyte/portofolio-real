@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import * as THREE from "three";
@@ -8,6 +8,8 @@ import { useLanguage } from "@/context/language-context";
 import type { GalleryItem } from "@/data/portfolio";
 
 gsap.registerPlugin(ScrollTrigger);
+
+const PRELOAD_ROOT_MARGIN = "450px 0px";
 
 const VERTEX_SHADER = `
   uniform float uCylinderRadius;
@@ -37,6 +39,7 @@ const FRAGMENT_SHADER = `
   uniform float uRadius;
   uniform float uParallaxX;
   uniform float uOpacity;
+  uniform float uReveal;
   varying vec2 vUv;
   varying float vXNorm;
 
@@ -62,7 +65,7 @@ const FRAGMENT_SHADER = `
     float d = sdRoundedBox(p, uPlaneSize * 0.5, uRadius);
     float alpha = 1.0 - smoothstep(-0.015, 0.015, d);
     if (alpha < 0.01) discard;
-    gl_FragColor = vec4(r, g, b, alpha * uOpacity);
+    gl_FragColor = vec4(r, g, b, alpha * uOpacity * uReveal);
   }
 `;
 
@@ -73,7 +76,8 @@ export function GallerySection({ items }: { items: GalleryItem[] }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const catRef = useRef<HTMLParagraphElement>(null);
-  const counterRef = useRef<HTMLParagraphElement>(null);
+  const [firstCardReady, setFirstCardReady] = useState(false);
+  const [webglFailed, setWebglFailed] = useState(false);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -116,7 +120,6 @@ export function GallerySection({ items }: { items: GalleryItem[] }) {
     const canvas = canvasRef.current;
     const titleEl = titleRef.current;
     const catEl = catRef.current;
-    const counterEl = counterRef.current;
 
     if (!gallerySection || !viewport || !canvas || items.length === 0) {
       return;
@@ -126,18 +129,20 @@ export function GallerySection({ items }: { items: GalleryItem[] }) {
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
-        antialias: true,
+        antialias: false,
         alpha: true,
-        powerPreference: "high-performance",
+        powerPreference: "default",
       });
-    } catch {
+    } catch (err) {
+      console.error("WebGL initialization failed in GallerySection:", err);
+      queueMicrotask(() => setWebglFailed(true));
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0xffffff, 0);
 
-    const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const maxAnisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
     camera.position.z = 4.9;
@@ -153,11 +158,14 @@ export function GallerySection({ items }: { items: GalleryItem[] }) {
       }
     });
 
+    type TexState = "idle" | "loading" | "queued" | "ready" | "error";
+
     const meshes: {
       mesh: THREE.Mesh;
       geom: THREE.PlaneGeometry;
       mat: THREE.ShaderMaterial;
-      tex: THREE.Texture;
+      tex: THREE.Texture | null;
+      texState: TexState;
       uniforms: {
         uTexture: { value: THREE.Texture | null };
         uCylinderRadius: { value: number };
@@ -168,11 +176,10 @@ export function GallerySection({ items }: { items: GalleryItem[] }) {
         uRadius: { value: number };
         uParallaxX: { value: number };
         uOpacity: { value: number };
+        uReveal: { value: number };
       };
       baseCenter: number;
     }[] = [];
-
-    const loader = new THREE.TextureLoader();
 
     items.forEach((item, idx) => {
       const geom = new THREE.PlaneGeometry(item.w, item.h, 32, 32);
@@ -186,28 +193,8 @@ export function GallerySection({ items }: { items: GalleryItem[] }) {
         uRadius: { value: 0.16 },
         uParallaxX: { value: 0 },
         uOpacity: { value: 0 },
+        uReveal: { value: 0 },
       };
-      const tex = loader.load(
-        item.img,
-        (loaded) => {
-          loaded.minFilter = THREE.LinearMipmapLinearFilter;
-          loaded.magFilter = THREE.LinearFilter;
-          loaded.generateMipmaps = true;
-          loaded.anisotropy = maxAnisotropy;
-          loaded.needsUpdate = true;
-          if (loaded.image) {
-            uniforms.uImgSize.value.set(
-              loaded.image.width || 400,
-              loaded.image.height || 300
-            );
-          }
-        },
-        undefined,
-        () => {
-          mesh.visible = false;
-        }
-      );
-      uniforms.uTexture.value = tex;
       const mat = new THREE.ShaderMaterial({
         vertexShader: VERTEX_SHADER,
         fragmentShader: FRAGMENT_SHADER,
@@ -218,12 +205,143 @@ export function GallerySection({ items }: { items: GalleryItem[] }) {
       mesh.position.x = centers[idx];
       mesh.position.y = -1.1;
       mesh.scale.set(0.84, 0.84, 1);
+      mesh.visible = false;
       scene.add(mesh);
-      meshes.push({ mesh, geom, mat, tex, uniforms, baseCenter: centers[idx] });
+      meshes.push({
+        mesh,
+        geom,
+        mat,
+        tex: null,
+        texState: "idle",
+        uniforms,
+        baseCenter: centers[idx],
+      });
     });
 
+    let disposed = false;
+    let halfWorldW = 5.5;
+    let cachedSectionTop = 0;
+    let cachedScrollable = 1;
+
+    const measureSection = () => {
+      const rect = gallerySection.getBoundingClientRect();
+      cachedSectionTop = window.scrollY + rect.top;
+      cachedScrollable = Math.max(
+        gallerySection.offsetHeight - window.innerHeight,
+        1
+      );
+    };
+
+    const getScrollProgress = () => {
+      const scrolled = window.scrollY - cachedSectionTop;
+      return Math.max(0, Math.min(1, scrolled / cachedScrollable));
+    };
+
+    const maxCenter = centers[centers.length - 1] ?? 0;
+    let scrollX = 0;
+    let targetX = 0;
+    let prevScrollX = 0;
+    let isDown = false;
+    let startClientX = 0;
+    let startScrollY = 0;
+    let isVisible = false;
+    let preloadActive = false;
+    let rafId = 0;
+    let isEntranceActive = false;
+    let activeReveals = 0;
+    let hasNotifiedReady = false;
+
+    const uploadQueue: { idx: number; img: HTMLImageElement }[] = [];
+
+    const requestRender = () => {
+      if (disposed || rafId || !isVisible || document.hidden) return;
+      rafId = requestAnimationFrame(renderLoop);
+    };
+
+    const loadCardTexture = (idx: number) => {
+      const card = meshes[idx];
+      if (!card || card.texState !== "idle") return;
+      card.texState = "loading";
+
+      const img = new Image();
+      img.decoding = "async";
+      img.src = items[idx].img;
+
+      const onReady = async () => {
+        if (disposed || card.texState !== "loading") return;
+        try {
+          if (typeof img.decode === "function") {
+            await img.decode();
+          }
+        } catch {
+          // decode may reject on some formats even when image loaded; continue
+        }
+        if (disposed || card.texState !== "loading") return;
+        card.texState = "queued";
+        uploadQueue.push({ idx, img });
+        requestRender();
+      };
+
+      img.onload = () => {
+        void onReady();
+      };
+      img.onerror = () => {
+        card.texState = "error";
+        card.mesh.visible = false;
+      };
+
+      if (img.complete && img.naturalWidth > 0) {
+        void onReady();
+      }
+    };
+
+    const loadAllSectionTextures = () => {
+      if (!preloadActive || disposed) return;
+      for (let i = 0; i < meshes.length; i++) {
+        if (meshes[i].texState === "idle") {
+          loadCardTexture(i);
+        }
+      }
+    };
+
+    const resize = () => {
+      const w = viewport.clientWidth || 960;
+      const h = viewport.clientHeight || 420;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      const vFovRad = (camera.fov * Math.PI) / 180;
+      const visH = 2 * Math.tan(vFovRad / 2) * camera.position.z;
+      halfWorldW = visH * camera.aspect * 0.5;
+      const cylRadius = Math.max(10.5, Math.min(12.0, halfWorldW * 2.1));
+      meshes.forEach((m) => {
+        m.uniforms.uHalfWidth.value = halfWorldW;
+        m.uniforms.uCylinderRadius.value = cylRadius;
+      });
+      measureSection();
+      requestRender();
+    };
+    resize();
+    window.addEventListener("resize", resize);
+    ScrollTrigger.addEventListener("refresh", measureSection);
+
     const cardsCtx = gsap.context(() => {
-      const cardsTl = gsap.timeline({ paused: true });
+      const cardsTl = gsap.timeline({
+        paused: true,
+        onStart: () => {
+          isEntranceActive = true;
+          requestRender();
+        },
+        onUpdate: () => {
+          requestRender();
+        },
+        onComplete: () => {
+          isEntranceActive = false;
+        },
+        onReverseComplete: () => {
+          isEntranceActive = false;
+        },
+      });
       cardsTl
         .to(
           meshes.map((m) => m.mesh.position),
@@ -263,8 +381,14 @@ export function GallerySection({ items }: { items: GalleryItem[] }) {
         end: "bottom 22%",
         onEnter: () => cardsTl.restart(true),
         onEnterBack: () => cardsTl.restart(true),
-        onLeave: () => cardsTl.pause(0),
-        onLeaveBack: () => cardsTl.pause(0),
+        onLeave: () => {
+          cardsTl.pause(0);
+          requestRender();
+        },
+        onLeaveBack: () => {
+          cardsTl.pause(0);
+          requestRender();
+        },
       });
 
       const rect = gallerySection.getBoundingClientRect();
@@ -275,72 +399,6 @@ export function GallerySection({ items }: { items: GalleryItem[] }) {
         cardsTl.restart(true);
       }
     }, gallerySection);
-    ScrollTrigger.refresh();
-
-    let halfWorldW = 5.5;
-    const resize = () => {
-      const w = viewport.clientWidth || 960;
-      const h = viewport.clientHeight || 420;
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      const vFovRad = (camera.fov * Math.PI) / 180;
-      const visH = 2 * Math.tan(vFovRad / 2) * camera.position.z;
-      halfWorldW = visH * camera.aspect * 0.5;
-      const cylRadius = Math.max(10.5, Math.min(12.0, halfWorldW * 2.1));
-      meshes.forEach((m) => {
-        m.uniforms.uHalfWidth.value = halfWorldW;
-        m.uniforms.uCylinderRadius.value = cylRadius;
-      });
-    };
-    resize();
-    window.addEventListener("resize", resize);
-
-    const maxCenter = centers[centers.length - 1];
-    let scrollX = 0;
-    let targetX = 0;
-    let prevScrollX = 0;
-    let isDown = false;
-    let startClientX = 0;
-    let startScrollY = 0;
-
-    const getGalleryScrollMetrics = () => {
-      const rect = gallerySection.getBoundingClientRect();
-      const sectionTop = window.scrollY + rect.top;
-      const scrollable = Math.max(
-        gallerySection.offsetHeight - window.innerHeight,
-        1
-      );
-      const progress = Math.max(0, Math.min(1, -rect.top / scrollable));
-      return { sectionTop, scrollable, progress };
-    };
-
-    const onPointerDown = (e: PointerEvent) => {
-      isDown = true;
-      startClientX = e.clientX;
-      startScrollY = window.scrollY;
-      viewport.setPointerCapture(e.pointerId);
-    };
-    const onPointerMove = (e: PointerEvent) => {
-      if (!isDown) return;
-      const { sectionTop, scrollable } = getGalleryScrollMetrics();
-      const dx = startClientX - e.clientX;
-      window.scrollTo({
-        top: Math.max(
-          sectionTop,
-          Math.min(sectionTop + scrollable, startScrollY + dx * 2.1)
-        ),
-        behavior: "instant" as ScrollBehavior,
-      });
-    };
-    const onPointerUp = () => {
-      isDown = false;
-    };
-
-    viewport.addEventListener("pointerdown", onPointerDown);
-    viewport.addEventListener("pointermove", onPointerMove);
-    viewport.addEventListener("pointerup", onPointerUp);
-    viewport.addEventListener("pointercancel", onPointerUp);
 
     const getClosestIdx = (xPos: number) => {
       let best = 0;
@@ -355,9 +413,130 @@ export function GallerySection({ items }: { items: GalleryItem[] }) {
       return best;
     };
 
-    let rafId = 0;
-    const renderLoop = () => {
-      const { progress } = getGalleryScrollMetrics();
+    const onPointerDown = (e: PointerEvent) => {
+      isDown = true;
+      startClientX = e.clientX;
+      startScrollY = window.scrollY;
+      viewport.setPointerCapture(e.pointerId);
+      requestRender();
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      if (!isDown) return;
+      const dx = startClientX - e.clientX;
+      window.scrollTo({
+        top: Math.max(
+          cachedSectionTop,
+          Math.min(cachedSectionTop + cachedScrollable, startScrollY + dx * 2.1)
+        ),
+        behavior: "instant" as ScrollBehavior,
+      });
+      requestRender();
+    };
+    const onPointerUp = () => {
+      isDown = false;
+    };
+
+    const onScroll = () => {
+      if (isVisible) requestRender();
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (isVisible) {
+        requestRender();
+      }
+    };
+
+    viewport.addEventListener("pointerdown", onPointerDown);
+    viewport.addEventListener("pointermove", onPointerMove);
+    viewport.addEventListener("pointerup", onPointerUp);
+    viewport.addEventListener("pointercancel", onPointerUp);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    const preloadObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          preloadActive = true;
+          loadAllSectionTextures();
+          preloadObserver.disconnect();
+        }
+      },
+      { rootMargin: PRELOAD_ROOT_MARGIN }
+    );
+    preloadObserver.observe(gallerySection);
+
+    const visObserver = new IntersectionObserver(
+      (entries) => {
+        const nextVisible = entries.some((e) => e.isIntersecting);
+        isVisible = nextVisible;
+        if (nextVisible) {
+          if (!preloadActive) {
+            preloadActive = true;
+            loadAllSectionTextures();
+            preloadObserver.disconnect();
+          }
+          requestRender();
+        } else if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      },
+      { rootMargin: "150px 0px" }
+    );
+    visObserver.observe(gallerySection);
+
+    function renderLoop() {
+      rafId = 0;
+      if (disposed || !isVisible || document.hidden) return;
+
+      // Upload at most 1 decoded texture per frame to avoid GPU hitch
+      if (uploadQueue.length > 0) {
+        const nextUpload = uploadQueue.shift();
+        if (nextUpload) {
+          const card = meshes[nextUpload.idx];
+          if (card && card.texState === "queued") {
+            const tex = new THREE.Texture(nextUpload.img);
+            tex.minFilter = THREE.LinearMipmapLinearFilter;
+            tex.magFilter = THREE.LinearFilter;
+            tex.generateMipmaps = true;
+            tex.anisotropy = maxAnisotropy;
+            tex.needsUpdate = true;
+
+            card.tex = tex;
+            card.uniforms.uTexture.value = tex;
+            card.uniforms.uImgSize.value.set(
+              nextUpload.img.naturalWidth || 400,
+              nextUpload.img.naturalHeight || 300
+            );
+            renderer.initTexture(tex);
+            card.mesh.visible = true;
+            card.texState = "ready";
+
+            if (!hasNotifiedReady) {
+              hasNotifiedReady = true;
+              setFirstCardReady(true);
+            }
+
+            activeReveals += 1;
+            gsap.to(card.uniforms.uReveal, {
+              value: 1,
+              duration: 0.45,
+              ease: "power2.out",
+              onUpdate: requestRender,
+              onComplete: () => {
+                activeReveals = Math.max(0, activeReveals - 1);
+              },
+            });
+          }
+        }
+      }
+
+      const progress = getScrollProgress();
       targetX = progress * maxCenter;
       scrollX += (targetX - scrollX) * 0.075;
       const vel = Math.max(-2.5, Math.min(2.5, (scrollX - prevScrollX) * 8.5));
@@ -382,29 +561,42 @@ export function GallerySection({ items }: { items: GalleryItem[] }) {
         if (catEl && catEl.textContent !== active.cat) {
           catEl.textContent = active.cat;
         }
-        if (counterEl) {
-          counterEl.textContent = `${String(idx + 1).padStart(2, "0")} / ${String(
-            items.length
-          ).padStart(2, "0")}`;
-        }
       }
+
       renderer.render(scene, camera);
-      rafId = requestAnimationFrame(renderLoop);
-    };
-    rafId = requestAnimationFrame(renderLoop);
+
+      const settled =
+        Math.abs(targetX - scrollX) < 0.0005 &&
+        Math.abs(vel) < 0.001 &&
+        !isDown &&
+        !isEntranceActive &&
+        activeReveals === 0 &&
+        uploadQueue.length === 0;
+
+      if (!settled) {
+        rafId = requestAnimationFrame(renderLoop);
+      }
+    }
 
     return () => {
+      disposed = true;
+      preloadObserver.disconnect();
+      visObserver.disconnect();
       cardsCtx.revert();
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      ScrollTrigger.removeEventListener("refresh", measureSection);
       viewport.removeEventListener("pointerdown", onPointerDown);
       viewport.removeEventListener("pointermove", onPointerMove);
       viewport.removeEventListener("pointerup", onPointerUp);
       viewport.removeEventListener("pointercancel", onPointerUp);
       meshes.forEach((m) => {
+        gsap.killTweensOf(m.uniforms.uReveal);
         m.geom.dispose();
         m.mat.dispose();
-        m.tex.dispose();
+        if (m.tex) m.tex.dispose();
       });
       renderer.dispose();
     };
@@ -436,7 +628,38 @@ export function GallerySection({ items }: { items: GalleryItem[] }) {
         </div>
 
         <div id="gallery-viewport" ref={viewportRef} className="mt-5">
-          <canvas id="gallery-webgl" ref={canvasRef} />
+          {webglFailed ? (
+            <ul className="h-full flex items-center gap-6 overflow-x-auto px-6 sm:px-10 snap-x snap-mandatory">
+              {items.map((item) => (
+                <li
+                  key={item.img}
+                  className="snap-center shrink-0 h-[82%] aspect-[4/5] rounded-2xl overflow-hidden bg-zinc-100 border border-black/5"
+                >
+                  <img
+                    src={item.img}
+                    alt={item.title}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover"
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <>
+              <canvas id="gallery-webgl" ref={canvasRef} />
+              {!firstCardReady && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 flex items-center justify-center gap-6 px-8"
+                >
+                  <div className="hidden sm:block w-[220px] h-[300px] rounded-2xl bg-zinc-200/65 animate-pulse" />
+                  <div className="w-[260px] sm:w-[320px] h-[340px] sm:h-[380px] rounded-2xl bg-zinc-200/80 animate-pulse" />
+                  <div className="hidden sm:block w-[220px] h-[300px] rounded-2xl bg-zinc-200/65 animate-pulse" />
+                </div>
+              )}
+            </>
+          )}
         </div>
 
         <div className="gallery-caption mt-3 text-center px-6">
@@ -447,16 +670,9 @@ export function GallerySection({ items }: { items: GalleryItem[] }) {
           >
             {items[0]?.title ?? "Gallery"}
           </h3>
-          <p id="gal-cat" ref={catRef} className="text-[13px] text-zinc-400 mt-0.5">
+          <p id="gal-cat" ref={catRef} className="text-[13px] text-zinc-500 mt-0.5">
             {items[0]?.cat ?? "Visual Documentation"}
           </p>
-          {/* <p
-            id="gal-counter"
-            ref={counterRef}
-            className="font-mono text-[11px] text-zinc-400 tracking-widest mt-1.5 tabular-nums"
-          >
-            01 / {String(items.length).padStart(2, "0")}
-          </p> */}
         </div>
       </div>
     </section>
